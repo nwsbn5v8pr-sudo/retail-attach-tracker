@@ -2692,7 +2692,11 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       }
     });
 
-    renderTopPerformersPodium();
+    // Always restore the live checked-in / collapsed-unchecked grouping after
+    // rebuilding rows. Cloud weekly-focus hydration and realtime updates can
+    // rebuild the table after the initial render; without this, unchecked
+    // employees reappear in the main list until another action reorders it.
+    reorderRows();
   }
 
 
