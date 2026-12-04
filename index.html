@@ -1153,6 +1153,18 @@ tbody tr.grand-slam-row,tbody tr.grand-slam-row .col-sticky{background:var(--war
 .daily-focus-card:focus-within{box-shadow:0 10px 30px rgba(0,113,227,.28),0 0 0 3px rgba(255,255,255,.9) inset}
 .daily-focus-status{position:relative;z-index:1;font-size:12px;font-weight:600;opacity:.78;margin-top:4px}
 @media (prefers-color-scheme: dark){.daily-focus-card{background:linear-gradient(135deg,#0058b9 0%,#0a6fd6 55%,#2997ff 100%);box-shadow:none}}
+/* Notes / Weekly Focus / Follow-up: soft fields like Up Next */
+.notes-input,.weekly-focus-input{display:block;width:100%;min-width:190px;font-size:14px;line-height:1.35;color:var(--text-primary);background:var(--field);border:1.5px solid var(--border-strong);border-radius:12px;padding:10px 12px;box-sizing:border-box;-webkit-text-fill-color:var(--text-primary)}
+.notes-input{height:60px;min-height:60px;overflow:hidden}
+.notes-input.note-editing{height:80px;min-height:80px;overflow-y:auto}
+.weekly-focus-input{min-height:60px;resize:vertical}
+.notes-input::placeholder,.weekly-focus-input::placeholder{color:var(--text-secondary);-webkit-text-fill-color:var(--text-secondary)}
+.notes-input:focus,.weekly-focus-input:focus{outline:none;border-color:var(--accent);background:var(--bg-card);box-shadow:0 0 0 3px var(--accent-soft);border-radius:12px}
+tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input,tbody tr.grand-slam-row .notes-input,tbody tr.grand-slam-row .weekly-focus-input{background:var(--bg-card)}
+.step-select{height:40px;border-radius:12px;padding:0 32px 0 12px;font-size:14px;-webkit-appearance:none;appearance:none;background:var(--bg-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center;border:1.5px solid var(--border-strong)}
+.weekly-followup-check{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin:0;border-radius:50%;border:1.5px solid var(--border-strong);background:var(--bg-card);cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle;transition:background .15s,border-color .15s}
+.weekly-followup-check:checked{background:var(--success) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--success)}
+.weekly-followup-check:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* Passcode screen */
 #pz-password-gate .pz-lock-icon .ic{width:44px;height:44px;margin:0}
 
