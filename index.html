@@ -2642,10 +2642,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   const WEEKLY_FOCUS_KEY = "pz_weekly_focus_followup_v1";
   let weeklyFocusData = {};
   try { weeklyFocusData = JSON.parse(localStorage.getItem(WEEKLY_FOCUS_KEY) || "{}") || {}; } catch (_) { weeklyFocusData = {}; }
-  // The focus week turns over on Saturday at 6:00 PM. Shifting the clock forward
-  // 30 hours (Sat 6 PM -> Mon 12 AM) keeps the Monday-dated week keys already
+  // The focus week turns over on Saturday at 11:59 PM. Shifting the clock forward
+  // 24h 1m (Sat 11:59 PM -> Mon 12:00 AM) keeps the Monday-dated week keys already
   // stored in the cloud, so the current week's entries carry on until then.
-  const WEEKLY_FOCUS_RESET_SHIFT_MS = 30 * 60 * 60 * 1000;
+  const WEEKLY_FOCUS_RESET_SHIFT_MS = (24 * 60 + 1) * 60 * 1000;
   function weeklyFocusKeyForNow() { const d=new Date(Date.now()+WEEKLY_FOCUS_RESET_SHIFT_MS); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   function weeklyFocusRecord(id) { const wk=weeklyFocusKeyForNow(); if(!weeklyFocusData[wk]) weeklyFocusData[wk]={}; return weeklyFocusData[wk][String(id)] || {focus:"",followed_up:false}; }
   let weeklyFocusCloudTimer = null;
