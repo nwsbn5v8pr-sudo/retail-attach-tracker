@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script id="mini-scale">
+/* iPad Mini (short side 600-800px): zoom the whole page out a little so more fits. */
+(function(){try{var s=Math.min(screen.width,screen.height);if(s>=600&&s<=800){var z=0.85;
+document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width, initial-scale='+z+', minimum-scale='+z+', maximum-scale='+z+', user-scalable=no, viewport-fit=cover');}}catch(e){}})();
+</script>
 <title>🛍️PZ Focus & Follow 🆙</title>
 <!-- PZ MASTER: WORKING STATIC PASSGATE + KEYPAD + 1-HOUR SESSION + LIGHT/DARK + PRIOR DAY + FLICKER FIXES -->
 <!-- Lightweight MQTT over WebSockets for Instant Serverless Cloud Sync -->
