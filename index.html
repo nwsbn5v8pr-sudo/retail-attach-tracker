@@ -1014,14 +1014,172 @@ window.pzEnforcePassword = pzEnforcePassword;
   #pz-password-gate.pz-light .pz-gate-theme { background: rgba(60,60,67,.10); }
 </style>
 
-<style>.contribution-sort-header{cursor:pointer;user-select:none;white-space:nowrap}.contribution-sort-header:hover{text-decoration:underline;text-underline-offset:3px}.contribution-sort-header:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.sort-indicator{display:inline-block;margin-left:3px;opacity:.65;font-size:.9em}</style></head>
+<style>.contribution-sort-header{cursor:pointer;user-select:none;white-space:nowrap}.contribution-sort-header:hover{text-decoration:underline;text-underline-offset:3px}.contribution-sort-header:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}.sort-indicator{display:inline-block;margin-left:3px;opacity:.65;font-size:.9em}</style>
+<style id="apple-neutral-theme">
+/* Apple Neutral theme — palette, type and icon style shared with the Up Next tracker.
+   #f5f5f7 ground, white cards, ink #1d1d1f, blue #0071e3, live green; system font. */
+:root{
+  --bg-primary:#f5f5f7;--bg-card:#ffffff;--text-primary:#1d1d1f;--text-secondary:#6e6e73;
+  --accent:#0071e3;--accent-soft:#e8f2fd;--border:#e8e8ed;--border-strong:#d2d2d7;--field:#fafafa;
+  --success:#17742f;--success-bg:#e6f6ea;--danger:#c9271e;--danger-bg:#fdecea;--warn:#9a5000;--warn-bg:#fff4e5;
+  --gold:#9a5000;--sticky-bg:#ffffff;--section-header-bg:#f5f5f7;--tab-bg:#e8e8ed;--tab-active-bg:#ffffff;--tab-ink:#5a5a5f;
+  --podium-gold:linear-gradient(135deg,#f6e7b0,#e3c46b);--podium-silver:linear-gradient(135deg,#eeeef1,#c7c7cc);--podium-bronze:linear-gradient(135deg,#f3dcc8,#d3a37c);
+  --shadow-card:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg-primary:#000000;--bg-card:#1c1c1e;--text-primary:#f5f5f7;--text-secondary:#a1a1a6;
+  --accent:#2997ff;--accent-soft:#0a2a4a;--border:#2c2c2e;--border-strong:#3a3a3c;--field:#2c2c2e;
+  --success:#30d158;--success-bg:#0f2e18;--danger:#ff453a;--danger-bg:#3a1513;--warn:#ffb340;--warn-bg:#3a2a10;
+  --gold:#ffb340;--sticky-bg:#1c1c1e;--section-header-bg:#2c2c2e;--tab-bg:#2c2c2e;--tab-active-bg:#3a3a3c;--tab-ink:#a1a1a6;
+  --podium-gold:linear-gradient(135deg,#5c4a1a,#8a6d22);--podium-silver:linear-gradient(135deg,#3a3a3c,#636366);--podium-bronze:linear-gradient(135deg,#4a3020,#7a4f30);
+  --shadow-card:none;
+}}
+*{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Arial,sans-serif}
+body{background:var(--bg-primary);color:var(--text-primary);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;line-height:1.4;
+  padding:calc(clamp(14px,2.4vw,28px) + env(safe-area-inset-top)) calc(clamp(14px,2.4vw,28px) + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(clamp(14px,2.4vw,28px) + env(safe-area-inset-left))}
+
+/* Line icons, same stroke style as Up Next */
+.ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;margin-right:.4em;color:currentColor}
+button .ic,.tab-btn .ic{margin-right:0}
+
+/* Header */
+.top-bar{margin-bottom:18px;gap:14px}
+.app-title{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;gap:12px;line-height:1.1}
+.app-mark{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--text-primary);color:var(--bg-primary)}
+.app-mark .ic{width:22px;height:22px;margin:0}
+.sync-badge{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;border:0;background:var(--bg-card);color:var(--text-secondary);gap:7px;letter-spacing:0}
+.sync-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--border-strong);flex:none}
+#syncStatus[data-state=live],#autoSaveBadge[data-state=live]{background:var(--success-bg);color:var(--success)}
+#syncStatus[data-state=live]::before,#autoSaveBadge[data-state=live]::before{background:var(--success)}
+#syncStatus[data-state=live]::before{animation:pzPulse 2s infinite}
+#syncStatus[data-state=bad],#autoSaveBadge[data-state=bad]{background:var(--danger-bg);color:var(--danger)}
+#syncStatus[data-state=bad]::before,#autoSaveBadge[data-state=bad]::before{background:var(--danger)}
+@keyframes pzPulse{50%{opacity:.35}}
+
+/* Buttons */
+button{min-height:40px;padding:8px 16px;border-radius:12px;font-size:14px;font-weight:600;gap:7px;background:var(--accent);color:#fff;transition:transform .12s ease,background .15s,opacity .15s}
+button:active{opacity:1;transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button.secondary{background:var(--bg-card);color:var(--text-primary);border:0;box-shadow:var(--shadow-card)}
+button.danger{background:var(--danger-bg);color:var(--danger);border:0}
+button.undo-btn{background:var(--warn-bg);color:var(--warn);border:0}
+.more-menu{border:0;border-radius:16px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.16),0 0 0 1px var(--border)}
+.more-menu button{border-radius:10px;box-shadow:none;font-weight:500}
+.more-menu button:hover{background:var(--bg-primary)}
+.more-menu button.menu-danger{color:var(--danger)}
+
+/* Segmented tabs */
+.segmented-control{background:var(--tab-bg);border-radius:12px;padding:3px}
+.tab-btn{min-height:34px;border-radius:9px;font-size:13px;font-weight:600;color:var(--tab-ink,var(--text-secondary));background:transparent;padding:6px 14px}
+.tab-btn.active{background:var(--tab-active-bg);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04)}
+.tab-btn:active{transform:none}
+.timeframe-nav{border:0;border-radius:18px;box-shadow:var(--shadow-card)}
+.period-selector{height:38px;border-radius:10px;border:1.5px solid var(--border-strong);background:var(--field)}
+
+/* Cards: borderless white on light grey, generous radius */
+.top-performers-card,.filter-panel,.table-card,.history-card,.team-performance-card{border:0!important;border-radius:20px;box-shadow:var(--shadow-card)}
+.top-performers-card{padding:18px 20px}
+.top-performers-title{font-size:17px;letter-spacing:-.01em}
+.tp-title{display:inline-flex;align-items:center}
+.tp-title .ic{color:var(--accent)}
+.performer-badge-card{border:0;border-radius:16px;background:var(--bg-primary)}
+.rank-star{border:0}
+.kpi-grid{gap:12px}
+.kpi-card{border:0;border-radius:18px;background:var(--bg-card);box-shadow:var(--shadow-card);padding:14px 16px}
+.kpi-card.checkin,.kpi-card.gold{border:0;background:var(--bg-card)}
+.kpi-label{color:var(--text-secondary);font-size:12px;font-weight:600;letter-spacing:.01em;display:flex;align-items:center}
+.kpi-label .ic{width:16px;height:16px;margin-right:6px}
+.kpi-num{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi-card.checkin .kpi-num,.kpi-card.checkin .kpi-label .ic{color:var(--success)}
+.kpi-card.gold .kpi-num,.kpi-card.gold .kpi-label .ic{color:var(--warn)}
+
+/* Filters / inputs */
+.filter-panel{padding:14px 16px}
+.filter-inputs input,.filter-inputs select,.member-modal select,.step-select{background-color:var(--field);border:1.5px solid var(--border-strong);border-radius:12px;color:var(--text-primary)}
+.filter-inputs input,.filter-inputs select{height:42px;font-size:15px}
+#searchInput{padding-left:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center;background-size:17px}
+.filter-inputs input:focus,.filter-inputs select:focus,.step-select:focus,.notes-input:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.team-count-badge{background:var(--bg-primary);color:var(--text-secondary);border:0;border-radius:99px;padding:6px 12px;font-weight:600}
+
+/* Table */
+.table-card{overflow:hidden}
+thead th{background:var(--bg-card);color:var(--text-secondary);font-size:11px;font-weight:600;letter-spacing:.03em;border-bottom:1px solid var(--border)}
+thead th .ic{width:14px;height:14px;margin-right:4px}
+thead th.active-sort{color:var(--accent)}
+.sort-icon{opacity:.45}
+tbody td{border-bottom:1px solid var(--border)}
+.section-divider-row td{background:var(--section-header-bg);color:var(--text-secondary);font-weight:600}
+tbody tr.checked-in-row,tbody tr.checked-in-row .col-sticky{background:var(--success-bg)!important}
+.checked-in-row .chk-badge{background:var(--success);border-color:var(--success)}
+.chk-badge{border-radius:50%}
+.counter-box{border-radius:12px;background:var(--field);border-color:var(--border-strong)}
+.cnt-btn{border-radius:9px}
+.cnt-btn.plus{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chk-badge{display:inline-grid;place-items:center;color:#fff;font-size:0}
+.chk-badge .ic{width:16px;height:16px;margin:0}
+.badge-grand-slam{background:var(--warn-bg);color:var(--warn);border:0;display:inline-flex;align-items:center;gap:5px;font-weight:700;letter-spacing:0;text-transform:none}
+.badge-grand-slam .ic{width:14px;height:14px;margin:0}
+tbody tr.grand-slam-row,tbody tr.grand-slam-row .col-sticky{background:var(--warn-bg)!important}
+.badge-progress{border-radius:99px}
+.badge-progress.almost{border-color:transparent;color:var(--warn);background:var(--warn-bg)}
+.notes-input,.weekly-focus-input{border-radius:10px}
+
+/* Pro Vs Pro + history */
+.team-performance-card h2{display:flex;align-items:center;letter-spacing:-.01em}
+.team-performance-card h2 .ic{color:var(--accent)}
+.team-metric{border:0;border-radius:14px;background:var(--bg-primary)}
+.team-metric span{display:flex;align-items:center}
+.team-metric span .ic{width:13px;height:13px;margin-right:5px}
+.history-card h2 .ic{color:var(--accent)}
+.history-item{border:0;border-radius:14px;background:var(--bg-primary)}
+
+/* Modals */
+.member-modal-backdrop{background:rgba(0,0,0,.35)}
+.member-modal{border:0;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+
+.view-nav{margin-bottom:16px}
+.top-performers-header{flex-wrap:wrap;gap:4px 12px}
+.pz-live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-right:8px;vertical-align:1px}
+.filter-inputs select,.member-modal select,.period-selector{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+/* Today's Focus hero */
+.daily-focus-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#0071e3 0%,#0a84ff 55%,#3aa0ff 100%);color:#fff;border-radius:24px;padding:18px 22px 16px;margin:0 0 16px;box-shadow:0 10px 30px rgba(0,113,227,.28)}
+.daily-focus-card::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.10);pointer-events:none}
+.daily-focus-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;position:relative;z-index:1}
+.daily-focus-label{display:inline-flex;align-items:center;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.92}
+.daily-focus-label .ic{width:18px;height:18px;margin-right:7px}
+.daily-focus-date{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap}
+.daily-focus-input{position:relative;z-index:1;display:block;width:100%;resize:none;overflow:hidden;border:0;outline:0;background:transparent;color:#fff;-webkit-text-fill-color:#fff;font-size:clamp(22px,2.8vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.015em;padding:4px 0;min-height:44px}
+.daily-focus-input::placeholder{color:rgba(255,255,255,.7);-webkit-text-fill-color:rgba(255,255,255,.7);font-weight:600}
+.daily-focus-card:focus-within{box-shadow:0 10px 30px rgba(0,113,227,.28),0 0 0 3px rgba(255,255,255,.9) inset}
+.daily-focus-status{position:relative;z-index:1;font-size:12px;font-weight:600;opacity:.78;margin-top:4px}
+@media (prefers-color-scheme: dark){.daily-focus-card{background:linear-gradient(135deg,#0058b9 0%,#0a6fd6 55%,#2997ff 100%);box-shadow:none}}
+/* Notes / Weekly Focus / Follow-up: soft fields like Up Next */
+.notes-input,.weekly-focus-input{display:block;width:100%;min-width:190px;font-size:14px;line-height:1.35;color:var(--text-primary);background:var(--field);border:1.5px solid var(--border-strong);border-radius:12px;padding:10px 12px;box-sizing:border-box;-webkit-text-fill-color:var(--text-primary)}
+.notes-input{height:60px;min-height:60px;overflow:hidden}
+.notes-input.note-editing{height:80px;min-height:80px;overflow-y:auto}
+.weekly-focus-input{min-height:60px;resize:vertical}
+.notes-input::placeholder,.weekly-focus-input::placeholder{color:var(--text-secondary);-webkit-text-fill-color:var(--text-secondary)}
+.notes-input:focus,.weekly-focus-input:focus{outline:none;border-color:var(--accent);background:var(--bg-card);box-shadow:0 0 0 3px var(--accent-soft);border-radius:12px}
+tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input,tbody tr.grand-slam-row .notes-input,tbody tr.grand-slam-row .weekly-focus-input{background:var(--bg-card)}
+.step-select{height:40px;border-radius:12px;padding:0 32px 0 12px;font-size:14px;-webkit-appearance:none;appearance:none;background:var(--bg-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center;border:1.5px solid var(--border-strong)}
+.weekly-followup-check{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin:0;border-radius:50%;border:1.5px solid var(--border-strong);background:var(--bg-card);cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle;transition:background .15s,border-color .15s}
+.weekly-followup-check:checked{background:var(--success) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--success)}
+.weekly-followup-check:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* Passcode screen */
+#pz-password-gate .pz-lock-icon .ic{width:44px;height:44px;margin:0}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol><symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol><symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol><symbol id="i-calgrid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></symbol><symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></symbol><symbol id="i-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="5"/><path d="M8.5 11L6 3h4l2 5 2-5h4l-2.5 8"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/></symbol><symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol><symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9.5 17h5"/></symbol><symbol id="i-sign" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 15V9M9.5 11.5L12 9l2.5 2.5"/></symbol><symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></symbol><symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/></symbol><symbol id="i-phones" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="15" width="5" height="6" rx="2"/><rect x="16" y="15" width="5" height="6" rx="2"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol></defs></svg>
 
 <!-- STATIC PZ PASSCODE GATE: visible on the first paint; JavaScript only unlocks it. -->
 <div id="pz-password-gate" aria-modal="true" role="dialog" aria-label="Store passcode">
   <button type="button" class="pz-gate-theme" id="pz-static-theme" aria-label="Toggle light and dark mode">☀️</button>
   <div class="pz-gate-inner">
-    <div class="pz-lock-icon">🔒</div>
+    <div class="pz-lock-icon"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h2 class="pz-title">Enter Store Passcode</h2>
     <p class="pz-subtitle">Session expires every 1 hour on each device</p>
     <div class="pz-dots" id="pz-static-dots">
@@ -1050,7 +1208,7 @@ window.pzEnforcePassword = pzEnforcePassword;
   <!-- Team Member Removal -->
   <div class="member-modal-backdrop" id="removeMemberModal">
     <div class="member-modal">
-      <h3>➖ Permanently Remove Team Member</h3>
+      <h3>Permanently Remove Team Member</h3>
       <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">
         This removes the person from the active roster on the shared tracker.
         Historical logs remain preserved.
@@ -1066,38 +1224,48 @@ window.pzEnforcePassword = pzEnforcePassword;
 <!-- Top Action Bar -->
   <div class="top-bar">
     <div class="app-title">
-      🛍️PZ Focus & Follow 🆙
-      <span class="sync-badge" id="syncStatus">🔄 Connecting Cloud Sync...</span>
-      <span class="sync-badge" id="autoSaveBadge">⚡ Real-Time Sync • Saves Automatically</span>
+      <span class="app-mark"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span class="app-name">PZ Focus &amp; Follow</span>
+      <span class="sync-badge" id="syncStatus" data-state="idle">Connecting Cloud Sync…</span>
+      <span class="sync-badge" id="autoSaveBadge">Real-Time Sync • Saves Automatically</span>
     </div>
     <div class="btn-group">
-      <button class="secondary" id="btnAddMember" onclick="promptAddTeamMember()" title="Add new team member">➕ Add Team Member</button>
-      <button class="danger" id="btnRemoveMember" onclick="openRemoveMemberModal()" title="Permanently remove team member">➖ Remove Team Member</button>
-      <button class="undo-btn" id="btnUndo" onclick="undoLastAction()" title="Undo last change">↩️ Undo</button>
-      <button class="secondary daily-live-btn" id="btnDailyLive" onclick="switchTab('daily')" title="Return to today's live tracker">📅 Daily (Live)</button>
+      <button class="secondary" id="btnAddMember" onclick="promptAddTeamMember()" title="Add new team member"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add Team Member</button>
+      <button class="danger" id="btnRemoveMember" onclick="openRemoveMemberModal()" title="Permanently remove team member"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg>Remove Team Member</button>
+      <button class="undo-btn" id="btnUndo" onclick="undoLastAction()" title="Undo last change"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+      <button class="secondary daily-live-btn" id="btnDailyLive" onclick="switchTab('daily')" title="Return to today's live tracker"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Daily (Live)</button>
       <div class="more-menu-wrap">
-        <button class="secondary more-menu-btn" type="button" onclick="toggleMoreMenu(event)" aria-haspopup="true" aria-expanded="false">⋯ More</button>
+        <button class="secondary more-menu-btn" type="button" onclick="toggleMoreMenu(event)" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg>More</button>
         <div class="more-menu" id="moreMenu">
-          <button type="button" onclick="checkAll(false);closeMoreMenu()">◻️ Clear Check-Ins</button>
-          <button type="button" onclick="manualRollOverDay();closeMoreMenu()">💾 Save & Start New Day</button>
-          <button type="button" onclick="exportCSV();closeMoreMenu()">📥 Export CSV</button>
-          <button type="button" id="pzLockMenuButton" onclick="return window.pzLockNow();">🔒 Lock</button>
-          <button type="button" class="menu-danger" onclick="resetCounts();closeMoreMenu()">🔄 Reset Day</button>
+          <button type="button" onclick="checkAll(false);closeMoreMenu()"><svg class="ic" aria-hidden="true"><use href="#i-square"/></svg>Clear Check-Ins</button>
+          <button type="button" onclick="manualRollOverDay();closeMoreMenu()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Save & Start New Day</button>
+          <button type="button" onclick="exportCSV();closeMoreMenu()"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</button>
+          <button type="button" id="pzLockMenuButton" onclick="return window.pzLockNow();"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Lock</button>
+          <button type="button" class="menu-danger" onclick="resetCounts();closeMoreMenu()"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Reset Day</button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Today's Focus (store-wide, synced through the weekly focus cloud row) -->
+  <section class="daily-focus-card" id="dailyFocusCard" aria-labelledby="dailyFocusLabel">
+    <div class="daily-focus-head">
+      <span class="daily-focus-label" id="dailyFocusLabel"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Today’s Focus</span>
+      <span class="daily-focus-date" id="dailyFocusDate"></span>
+    </div>
+    <textarea id="dailyFocusInput" class="daily-focus-input" rows="1" maxlength="200" placeholder="Tap to set today’s focus for the team" aria-labelledby="dailyFocusLabel" enterkeyhint="done"></textarea>
+    <div class="daily-focus-status" id="dailyFocusStatus" aria-live="polite">Shows on every iPad</div>
+  </section>
+
   <!-- View Navigation -->
   <div class="view-nav" id="viewNav">
     <div class="segmented-control" role="tablist" aria-label="PZ Focus & Follow views">
-      <button class="tab-btn active" id="tab-daily" onclick="switchTab('daily')" role="tab">📅 Daily</button>
-      <button class="tab-btn" id="tab-teams" onclick="switchTab('teams')" role="tab">🏅 Pro Vs Pro</button>
-      <button class="tab-btn" id="tab-priorday" onclick="switchTab('priorday')" role="tab">⬅️ Prior Day</button>
-      <button class="tab-btn" id="tab-weekly" onclick="switchTab('weekly')" role="tab">📊 Weekly</button>
-      <button class="tab-btn" id="tab-monthly" onclick="switchTab('monthly')" role="tab">🗓️ Monthly</button>
-      <button class="tab-btn" id="tab-quarterly" onclick="switchTab('quarterly')" role="tab">📈 Quarterly</button>
-      <button class="tab-btn" id="tab-history" onclick="switchTab('history')" role="tab">📜 History</button>
+      <button class="tab-btn active" id="tab-daily" onclick="switchTab('daily')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Daily</button>
+      <button class="tab-btn" id="tab-teams" onclick="switchTab('teams')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-medal"/></svg>Pro Vs Pro</button>
+      <button class="tab-btn" id="tab-priorday" onclick="switchTab('priorday')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Prior Day</button>
+      <button class="tab-btn" id="tab-weekly" onclick="switchTab('weekly')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-bars"/></svg>Weekly</button>
+      <button class="tab-btn" id="tab-monthly" onclick="switchTab('monthly')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-calgrid"/></svg>Monthly</button>
+      <button class="tab-btn" id="tab-quarterly" onclick="switchTab('quarterly')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>Quarterly</button>
+      <button class="tab-btn" id="tab-history" onclick="switchTab('history')" role="tab"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>History</button>
       
     </div>
     <select class="period-selector" id="periodSelector" style="display:none;" onchange="onPeriodChange()" aria-label="Select reporting period"></select>
@@ -1107,7 +1275,7 @@ window.pzEnforcePassword = pzEnforcePassword;
   <div class="top-performers-card" id="topPerformersSection">
     <div class="top-performers-header">
       <div class="top-performers-title">
-        <span>🌟 Top Performers</span>
+        <span class="tp-title"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Top Performers</span>
         <span style="font-size: 11px; font-weight: 500; color: var(--text-secondary);" id="topPerformersSubtitle">(Live Leaderboard)</span>
       </div>
       <span style="font-size: 11px; color: var(--text-secondary);">Highest Multi-Category Impact</span>
@@ -1118,35 +1286,35 @@ window.pzEnforcePassword = pzEnforcePassword;
   <!-- Summary Cards -->
   <div class="kpi-grid">
     <div class="kpi-card checkin">
-      <span class="kpi-label" id="lbl-kpi-checkin">👥 Checked In</span>
-      <span class="kpi-num" id="kpi-checkin" style="color: #34c759;">0 / 81</span>
+      <span class="kpi-label" id="lbl-kpi-checkin"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>Checked In</span>
+      <span class="kpi-num" id="kpi-checkin" >0 / 81</span>
     </div>
     <div class="kpi-card gold">
-      <span class="kpi-label" id="lbl-kpi-grandslam">🏆 Grand Slam</span>
-      <span class="kpi-num" id="kpi-grandslam" style="color: #ff9500;">0</span>
+      <span class="kpi-label" id="lbl-kpi-grandslam"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Grand Slam</span>
+      <span class="kpi-num" id="kpi-grandslam" >0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🆙 T@A Sign🆙</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up</span>
       <span class="kpi-num" id="kpi-demo">0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🍎 AppleCare+</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+</span>
       <span class="kpi-num" id="kpi-ac">0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🆙 Upgrades</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Upgrades</span>
       <span class="kpi-num" id="kpi-upgrade">0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🛍️ Services</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg>Services</span>
       <span class="kpi-num" id="kpi-services">0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">💼 Business</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>Business</span>
       <span class="kpi-num" id="kpi-biz">0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">🎧 Accessories</span>
+      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-phones"/></svg>Accessories</span>
       <span class="kpi-num" id="kpi-acc">0</span>
     </div>
   </div>
@@ -1154,7 +1322,7 @@ window.pzEnforcePassword = pzEnforcePassword;
   <!-- Filters -->
   <div class="filter-panel" id="filterPanel">
     <div class="filter-inputs">
-      <input type="search" id="searchInput" placeholder="🔍 Search name..." oninput="filterTable()">
+      <input type="search" id="searchInput" placeholder="Search name" oninput="filterTable()">
       <select id="roleFilter" onchange="filterTable()">
         <option value="ALL">All Roles (81)</option>
         <option value="Specialist">Specialist</option>
@@ -1196,33 +1364,33 @@ window.pzEnforcePassword = pzEnforcePassword;
         <thead>
           <tr id="tableHeaderRow">
             <th class="col-sticky" id="th-name" onclick="setColumnSort('name')">
-              Check-in & Team Member <span class="sort-icon" id="sort-icon-name">↕️</span>
+              Check-in & Team Member <span class="sort-icon" id="sort-icon-name">↕</span>
             </th>
             <th style="text-align:center;" id="th-slam" onclick="setColumnSort('slam')">
-              🏆 Status <span class="sort-icon" id="sort-icon-slam">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Status <span class="sort-icon" id="sort-icon-slam">↕</span>
             </th>
             <th style="text-align:center;" id="th-demo" onclick="setColumnSort('demo')">
-              🆙 T@A Sign🆙 <span class="sort-icon" id="sort-icon-demo">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up <span class="sort-icon" id="sort-icon-demo">↕</span>
             </th>
             <th style="text-align:center;" id="th-ac" onclick="setColumnSort('ac')">
-              🍎 AppleCare+ <span class="sort-icon" id="sort-icon-ac">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+ <span class="sort-icon" id="sort-icon-ac">↕</span>
             </th>
             <th style="text-align:center;" id="th-upgrade" onclick="setColumnSort('upgrade')">
-              🆙 Upgrades <span class="sort-icon" id="sort-icon-upgrade">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Upgrades <span class="sort-icon" id="sort-icon-upgrade">↕</span>
             </th>
             <th style="text-align:center;" id="th-services" onclick="setColumnSort('services')">
-              🛍️ Services <span class="sort-icon" id="sort-icon-services">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg>Services <span class="sort-icon" id="sort-icon-services">↕</span>
             </th>
             <th style="text-align:center;" id="th-biz" onclick="setColumnSort('biz')">
-              💼 Business <span class="sort-icon" id="sort-icon-biz">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>Business <span class="sort-icon" id="sort-icon-biz">↕</span>
             </th>
             <th style="text-align:center;" id="th-acc" onclick="setColumnSort('acc')">
-              🎧 Accessories <span class="sort-icon" id="sort-icon-acc">↕️</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-phones"/></svg>Accessories <span class="sort-icon" id="sort-icon-acc">↕</span>
             </th>
             <th style="text-align:center;" id="th-step" onclick="setColumnSort('step')">
-              Apple Steps of Services <span class="sort-icon" id="sort-icon-step">↕️</span>
+              Apple Steps of Services <span class="sort-icon" id="sort-icon-step">↕</span>
             </th>
-            <th id="th-notes">Notes / Focus</th><th>Weekly Focus</th><th style="text-align:center;">Follow-Up ✓</th>
+            <th id="th-notes" style="display:none">Performance Pace</th><th>Weekly Focus</th><th style="text-align:center;">Follow-Up ✓</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -1237,7 +1405,7 @@ window.pzEnforcePassword = pzEnforcePassword;
             <td style="text-align:center;" id="tot-biz">0</td>
             <td style="text-align:center;" id="tot-acc">0</td>
             <td style="text-align:center;" id="tot-step">-</td>
-            <td id="tot-notes">-</td><td id="tot-weekly-focus">-</td><td id="tot-weekly-followup" style="text-align:center;">-</td>
+            <td id="tot-notes" style="display:none">-</td><td id="tot-weekly-focus">-</td><td id="tot-weekly-followup" style="text-align:center;">-</td>
           </tr>
         </tfoot>
       </table>
@@ -1247,43 +1415,43 @@ window.pzEnforcePassword = pzEnforcePassword;
   <!-- History Logs View Card -->
   <div class="history-card" id="historyCard">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-      <h2 style="font-size: 18px; font-weight: 700;">📜 Daily Shift History Logs</h2>
-      <span style="font-size: 12px; color: var(--text-secondary);">⚡ Auto-archived nightly • Manual rollover available in ⋯ More • Prior Day shows latest archive</span>
+      <h2 style="font-size: 18px; font-weight: 700;"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Daily Shift History Logs</h2>
+      <span style="font-size: 12px; color: var(--text-secondary);">Auto-archived nightly • Manual rollover available in ⋯ More • Prior Day shows latest archive</span>
     </div>
     <div id="historyListContainer"></div>
   </div>
   <section class="team-performance-page" id="teamPerformancePage">
-    <div style="margin:4px 0 14px;"><h2 style="font-size:20px;font-weight:800;">🏅 Pro Vs Pro</h2><p style="color:var(--text-secondary);font-size:12px;margin-top:4px;">Live team totals are calculated from each person’s individual activity.</p></div>
+    <div style="margin:4px 0 14px;"><h2 style="font-size:20px;font-weight:800;">Pro Vs Pro</h2><p style="color:var(--text-secondary);font-size:12px;margin-top:4px;">Live team totals are calculated from each person’s individual activity.</p></div>
     <div class="segmented-control" role="tablist" aria-label="Pro Vs Pro sections" style="margin-bottom:14px;">
-      <button class="tab-btn active" id="pro-view-standings" onclick="switchProVsProView('standings')" role="tab" aria-selected="true">🏆 Standings</button>
-      <button class="tab-btn" id="pro-view-rules" onclick="switchProVsProView('rules')" role="tab" aria-selected="false">📋 Rules</button>
+      <button class="tab-btn active" id="pro-view-standings" onclick="switchProVsProView('standings')" role="tab" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Standings</button>
+      <button class="tab-btn" id="pro-view-rules" onclick="switchProVsProView('rules')" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Rules</button>
     </div>
     <div id="proVsProStandings"><div class="team-compare-grid" id="teamCompareGrid"></div></div>
     <div id="rulesPage" style="display:none;">
     <div style="margin:4px 0 14px;">
-      <h2 style="font-size:20px;font-weight:800;">📋 How to Earn Points</h2>
+      <h2 style="font-size:20px;font-weight:800;">How to Earn Points</h2>
       <p style="color:var(--text-secondary);font-size:13px;margin-top:4px;">A simple guide to Pro Vs Pro scoring and verification.</p>
     </div>
     <article class="team-performance-card" style="margin-bottom:14px;">
-      <h2>⭐ Base Points</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Base Points</h2>
       <p class="team-performance-sub"><strong>Each qualifying transaction earns 1 point.</strong> Points are counted per transaction, not per customer or interaction.</p>
       <div class="team-metric-grid">
-        <div class="team-metric"><span>🍎 AppleCare+</span><strong>1 pt</strong></div>
-        <div class="team-metric"><span>🆙 Upgrades</span><strong>1 pt</strong></div>
-        <div class="team-metric"><span>🛍️ Services</span><strong>1 pt</strong></div>
-        <div class="team-metric"><span>💼 Business</span><strong>1 pt</strong></div>
-        <div class="team-metric"><span>🎧 Accessories</span><strong>1 pt</strong></div>
+        <div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+</span><strong>1 pt</strong></div>
+        <div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Upgrades</span><strong>1 pt</strong></div>
+        <div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg>Services</span><strong>1 pt</strong></div>
+        <div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>Business</span><strong>1 pt</strong></div>
+        <div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-phones"/></svg>Accessories</span><strong>1 pt</strong></div>
       </div>
     </article>
     <article class="team-performance-card" style="margin-bottom:14px;">
-      <h2>🏆 Bonus Points</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Bonus Points</h2>
       <ul style="padding-left:20px;line-height:1.8;margin-top:10px;">
         <li><strong>Grand Slam: +10 points</strong> when all five qualifying categories are achieved in the same daily snapshot. T@A Sign🆙 is not required; earn an additional <strong>+10 points</strong> when at least one T@A signup is also recorded that day.</li>
         <li><strong>NPS: +20 points</strong> for every 10 NPS streaks recorded. Each completed group of 10 earns another 20 points.</li>
       </ul>
     </article>
     <article class="team-performance-card" style="margin-bottom:14px;">
-      <h2>🧾 Receipt & Transaction Verification</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg>Receipt & Transaction Verification</h2>
       <p style="font-size:14px;line-height:1.65;margin-top:10px;"><strong>Every transaction counted toward points must be verifiable.</strong> Team members must provide either:</p>
       <ul style="padding-left:20px;line-height:1.8;margin-top:8px;">
         <li>A printed receipt showing the qualifying transaction, or</li>
@@ -1292,7 +1460,7 @@ window.pzEnforcePassword = pzEnforcePassword;
       <p style="font-size:13px;line-height:1.6;color:var(--text-secondary);margin-top:10px;">If the transaction cannot be verified using one of these methods, do not count it until it can be confirmed. Keep customer information private when showing transaction details.</p>
     </article>
     <article class="team-performance-card">
-      <h2>📌 Scoring Guidelines</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Scoring Guidelines</h2>
       <ul style="padding-left:20px;line-height:1.8;margin-top:10px;">
         <li>Only qualifying activity in the Pro Vs Pro competition period counts toward competition totals.</li>
         <li>Each qualifying category result is worth one base point.</li>
@@ -2219,7 +2387,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
           icon.textContent = currentSort.direction === 'asc' ? '▲' : '▼';
         } else {
           th.classList.remove('active-sort');
-          icon.textContent = '↕️';
+          icon.textContent = '↕';
         }
       }
     });
@@ -2474,7 +2642,11 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   const WEEKLY_FOCUS_KEY = "pz_weekly_focus_followup_v1";
   let weeklyFocusData = {};
   try { weeklyFocusData = JSON.parse(localStorage.getItem(WEEKLY_FOCUS_KEY) || "{}") || {}; } catch (_) { weeklyFocusData = {}; }
-  function weeklyFocusKeyForNow() { const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  // The focus week turns over on Saturday at 11:59 PM. Shifting the clock forward
+  // 24h 1m (Sat 11:59 PM -> Mon 12:00 AM) keeps the Monday-dated week keys already
+  // stored in the cloud, so the current week's entries carry on until then.
+  const WEEKLY_FOCUS_RESET_SHIFT_MS = (24 * 60 + 1) * 60 * 1000;
+  function weeklyFocusKeyForNow() { const d=new Date(Date.now()+WEEKLY_FOCUS_RESET_SHIFT_MS); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   function weeklyFocusRecord(id) { const wk=weeklyFocusKeyForNow(); if(!weeklyFocusData[wk]) weeklyFocusData[wk]={}; return weeklyFocusData[wk][String(id)] || {focus:"",followed_up:false}; }
   let weeklyFocusCloudTimer = null;
   function weeklyFocusWeekEnd(weekStart) { const d=new Date(weekStart+"T12:00:00"); d.setDate(d.getDate()+6); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -2490,17 +2662,57 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     const bucket={}; (Array.isArray(snap)?snap:[]).forEach(item=>{if(item&&item.member_id!=null) bucket[String(item.member_id)]={focus:String(item.focus||""),followed_up:!!item.followed_up,updated_at:item.updated_at||row.updated_at||""};});
     weeklyFocusData[String(row.week_start)]=Object.assign({},weeklyFocusData[String(row.week_start)]||{},bucket);
     try{localStorage.setItem(WEEKLY_FOCUS_KEY,JSON.stringify(weeklyFocusData));}catch(e){}
+    if(typeof pzRenderDailyFocus==="function") pzRenderDailyFocus();
     const active=document.activeElement;
     if(!active || !active.classList || !active.classList.contains("weekly-focus-input")) { if(typeof renderTableStructure==="function"){renderTableStructure(); if(typeof updateTotals==="function") updateTotals();} }
   }
   async function loadWeeklyFocusCloud() {
     if(!supabaseReady) return false; const key=window.PZ_WORKING_API_KEY||SUPABASE_PUBLISHABLE_KEY; const rows=await pzRestRequest("pz_focus_follow_weekly_history?select=week_start,snapshot,updated_at&order=week_start.desc",{},key);
     (rows||[]).forEach(applyWeeklyFocusCloudRow);
+    if(typeof pzRenderDailyFocus==="function") pzRenderDailyFocus();
     try{localStorage.setItem(WEEKLY_FOCUS_KEY,JSON.stringify(weeklyFocusData));}catch(e){}
     if(typeof renderTableStructure==="function"){renderTableStructure(); if(typeof updateTotals==="function") updateTotals();}
     return true;
   }
   function saveWeeklyFocus(id,field,value) { const wk=weeklyFocusKeyForNow(); if(!weeklyFocusData[wk]) weeklyFocusData[wk]={}; const key=String(id); const rec=weeklyFocusData[wk][key] || {focus:"",followed_up:false}; rec[field]=field==="followed_up" ? !!value : String(value==null?"":value); rec.updated_at=new Date().toISOString(); weeklyFocusData[wk][key]=rec; try { localStorage.setItem(WEEKLY_FOCUS_KEY,JSON.stringify(weeklyFocusData)); } catch(e) { console.warn("Weekly focus save failed",e); } queueWeeklyFocusCloudSync(); }
+  // ===== Today's Focus =====
+  // Stored as one extra entry in the current week's focus snapshot
+  // (member_id "__daily_focus__YYYY-MM-DD"), so it syncs to every iPad
+  // through the same cloud row and realtime channel as Weekly Focus.
+  const PZ_DAILY_FOCUS_PREFIX = "__daily_focus__";
+  function pzDailyFocusId() { return PZ_DAILY_FOCUS_PREFIX + getTodayString(); }
+  function pzDailyFocusText() {
+    const id = pzDailyFocusId(); let best = null;
+    Object.keys(weeklyFocusData || {}).forEach(wk => { const r = weeklyFocusData[wk] && weeklyFocusData[wk][id]; if (r && (!best || String(r.updated_at||"") > String(best.updated_at||""))) best = r; });
+    return best ? String(best.focus || "") : "";
+  }
+  function pzSizeDailyFocus(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+  function pzRenderDailyFocus() {
+    const el = document.getElementById("dailyFocusInput"); if (!el) return;
+    const dateEl = document.getElementById("dailyFocusDate");
+    if (dateEl) { const d = new Date(getTodayString() + "T12:00:00"); dateEl.textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }); }
+    if (document.activeElement !== el) { el.value = pzDailyFocusText(); pzSizeDailyFocus(el); }
+  }
+  let pzDailyFocusStatusTimer = null;
+  function pzSaveDailyFocus(value) {
+    saveWeeklyFocus(pzDailyFocusId(), "focus", value);
+    const st = document.getElementById("dailyFocusStatus");
+    if (st) { st.textContent = "Saving…"; clearTimeout(pzDailyFocusStatusTimer); pzDailyFocusStatusTimer = setTimeout(() => { st.textContent = "Saved • Shows on every iPad"; }, 900); }
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const el = document.getElementById("dailyFocusInput"); if (!el) return;
+    el.addEventListener("input", () => { pzSizeDailyFocus(el); pzSaveDailyFocus(el.value); });
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+    el.addEventListener("blur", () => { el.value = el.value.trim(); pzSizeDailyFocus(el); });
+    pzRenderDailyFocus();
+    let pzFocusWeek = weeklyFocusKeyForNow();
+    setInterval(() => {
+      pzRenderDailyFocus(); // picks up the new day after rollover
+      const wk = weeklyFocusKeyForNow();
+      const editing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("weekly-focus-input");
+      if (wk !== pzFocusWeek && !editing) { pzFocusWeek = wk; renderTableStructure(); if (typeof updateTotals === "function") updateTotals(); }
+    }, 60 * 1000);
+  });
   function buildRowElement(p) {
     const isLive = (currentTab === 'daily');
     const isPrior = (currentTab === 'priorday');
@@ -2513,7 +2725,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       tr.innerHTML = `
         <td class="col-sticky">
           <div class="name-cell-wrap" onclick="toggleCheckIn('${jsAttr(p.id)}')">
-            <span class="chk-badge" id="chk-badge-${p.id}">${p.checkedIn ? '✅' : '◻️'}</span>
+            <span class="chk-badge" id="chk-badge-${p.id}">${p.checkedIn ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>' : ''}</span>
             <div class="name-cell">
               <span class="member-name" id="name-${p.id}">${escapeHtml((p.displayName || displayMemberName(p.name)))}</span>
               <span class="role-tag">${escapeHtml(p.role)}</span>
@@ -2573,22 +2785,19 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
             <option value="Extend" ${p.step === 'Extend' ? 'selected' : ''}>Extend</option>
           </select>
         </td>
-        <td>
-          <textarea class="notes-input" id="notes-${p.id}" type="text" placeholder="Add note / focus..." value="${escapeHtml(p.notes || '')}" onclick="event.stopPropagation()" oninput="saveNote('${jsAttr(p.id)}', this.value)" rows="1"></textarea>
-        </td>
         <td><textarea class="weekly-focus-input" id="weekly-focus-${p.id}" rows="2" placeholder="Set this week's focus..." onclick="event.stopPropagation()" oninput="saveWeeklyFocus('${p.id}','focus',this.value)">${escapeHtml(weeklyFocusRecord(p.id).focus || "")}</textarea></td>
         <td style="text-align:center;"><input class="weekly-followup-check" type="checkbox" aria-label="Follow-up completed" ${weeklyFocusRecord(p.id).followed_up ? "checked" : ""} onchange="saveWeeklyFocus('${p.id}','followed_up',this.checked)"></td>
       `;
     } else if (isPrior) {
       const hits = getHitCount(p);
       let slamBadge = `<span class="badge-progress">${hits}/5</span>`;
-      if (hits === 5) slamBadge = `<span class="badge-grand-slam">🏆 GRAND SLAM!</span>`;
-      else if (hits === 4) slamBadge = `<span class="badge-progress almost">🎯 4/5 (1 Away)</span>`;
+      if (hits === 5) slamBadge = `<span class="badge-grand-slam"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Grand Slam</span>`;
+      else if (hits === 4) slamBadge = `<span class="badge-progress almost">4/5 · 1 away</span>`;
 
       tr.innerHTML = `
         <td class="col-sticky">
           <div class="name-cell-wrap" style="cursor: default;">
-            <span class="chk-badge">${p.checkedIn ? '✅' : '◻️'}</span>
+            <span class="chk-badge">${p.checkedIn ? '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>' : ''}</span>
             <div class="name-cell">
               <span class="member-name">${escapeHtml((p.displayName || displayMemberName(p.name)))}</span>
               <span class="role-tag">${escapeHtml(p.role)}</span>
@@ -2603,11 +2812,11 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         <td style="text-align:center;"><span class="aggregate-val">${p.biz}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.acc}</span></td>
         <td style="text-align:center;"><span style="color:var(--text-secondary); font-size:12px;">${p.step || '-'}</span></td>
-        <td><span style="color:var(--text-secondary); font-size:12px;">${p.notes || '-'}</span></td><td><span style="font-size:12px;">${escapeHtml(weeklyFocusRecord(p.id).focus || "-")}</span></td><td style="text-align:center;">${weeklyFocusRecord(p.id).followed_up ? "✓" : "—"}</td>
+        <td><span style="font-size:12px;">${escapeHtml(weeklyFocusRecord(p.id).focus || "-")}</span></td><td style="text-align:center;">${weeklyFocusRecord(p.id).followed_up ? "✓" : "—"}</td>
       `;
     } else {
       const slamBadge = p.slamsAchieved > 0 
-        ? `<span class="badge-grand-slam">🏆 ${p.slamsAchieved} Grand Slam${p.slamsAchieved > 1 ? 's' : ''}</span>`
+        ? `<span class="badge-grand-slam"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>${p.slamsAchieved} Grand Slam${p.slamsAchieved > 1 ? 's' : ''}</span>`
         : `<span class="badge-progress">0 Slams</span>`;
       
       tr.innerHTML = `
@@ -2662,7 +2871,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     if (header) {
       const cell = header.querySelector('td');
       const count = data.filter(d => !d.checkedIn).length;
-      if (cell) cell.innerHTML = `${uncheckedMembersCollapsed ? '▸' : '▾'} ⚪ Other Team Members (${count}) — ${uncheckedMembersCollapsed ? 'Show' : 'Hide'}`;
+      if (cell) cell.innerHTML = `${uncheckedMembersCollapsed ? '▸' : '▾'} Other Team Members (${count}) — ${uncheckedMembersCollapsed ? 'Show' : 'Hide'}`;
     }
     filterTable();
   }
@@ -2746,10 +2955,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     const badge = document.getElementById(`chk-badge-${index}`);
     if (member.checkedIn) {
       if (row) row.classList.add('checked-in-row');
-      if (badge) badge.textContent = '✅';
+      if (badge) badge.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>';
     } else {
       if (row) row.classList.remove('checked-in-row');
-      if (badge) badge.textContent = '◻️';
+      if (badge) badge.innerHTML = '';
     }
   }
 
@@ -2823,7 +3032,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         const divIn = document.createElement('tr');
         divIn.className = 'section-divider-row';
         divIn.id = 'header-checked-in';
-        divIn.innerHTML = `<td colspan="10" class="col-sticky">🟢 On Shift / Checked In (${checkedMembers.length})</td>`;
+        divIn.innerHTML = `<td colspan="10" class="col-sticky"><span class="pz-live-dot"></span>On Shift / Checked In (${checkedMembers.length})</td>`;
         tbody.appendChild(divIn);
 
         checkedMembers.forEach(d => {
@@ -2836,7 +3045,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         const divOut = document.createElement('tr');
         divOut.className = 'section-divider-row';
         divOut.id = 'header-not-checked-in';
-        divOut.innerHTML = `<td colspan="10" class="col-sticky" onclick="toggleUncheckedMembers()" style="cursor:pointer; user-select:none;">${uncheckedMembersCollapsed ? '▸' : '▾'} ⚪ Other Team Members (${uncheckedMembers.length}) — ${uncheckedMembersCollapsed ? 'Show' : 'Hide'}</td>`;
+        divOut.innerHTML = `<td colspan="10" class="col-sticky" onclick="toggleUncheckedMembers()" style="cursor:pointer; user-select:none;">${uncheckedMembersCollapsed ? '▸' : '▾'} Other Team Members (${uncheckedMembers.length}) — ${uncheckedMembersCollapsed ? 'Show' : 'Hide'}</td>`;
         tbody.appendChild(divOut);
 
         uncheckedMembers.forEach(d => {
@@ -2959,10 +3168,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     if (elSlam) {
       const hits = getHitCount(member);
       if (hits === 5) {
-        elSlam.innerHTML = `<span class="badge-grand-slam">🏆 GRAND SLAM!</span>`;
+        elSlam.innerHTML = `<span class="badge-grand-slam"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Grand Slam</span>`;
         if (rowEl) rowEl.classList.add("grand-slam-row");
       } else if (hits === 4) {
-        elSlam.innerHTML = `<span class="badge-progress almost">🎯 4/5 (1 Away)</span>`;
+        elSlam.innerHTML = `<span class="badge-progress almost">4/5 · 1 away</span>`;
         if (rowEl) rowEl.classList.remove("grand-slam-row");
       } else if (hits > 0) {
         elSlam.innerHTML = `<span class="badge-progress">${hits}/5</span>`;
@@ -3001,7 +3210,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
 
     const isLive = (currentTab === 'daily');
     const isPrior = (currentTab === 'priorday');
-    document.getElementById("lbl-kpi-checkin").textContent = (isLive || isPrior) ? "👥 Checked In" : "👥 Total Shifts";
+    document.getElementById("lbl-kpi-checkin").innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>' + ((isLive || isPrior) ? "Checked In" : "Total Shifts");
     document.getElementById("kpi-checkin").textContent = (isLive || isPrior) ? `${totCheckin} / ${list.length}` : `${totCheckin} Shifts`;
     document.getElementById("kpi-grandslam").textContent = totSlam;
     document.getElementById("kpi-demo").textContent = totDemo;
@@ -3377,7 +3586,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       const npsStreaks=members.reduce((sum,m)=>sum+m.nps,0),npsBonus=members.reduce((sum,m)=>sum+m.npsBonus,0);
       const units=Object.values(totals).reduce((sum,n)=>sum+n,0),points=units+slamBonus+npsBonus;
       const card=document.createElement('article');card.className='team-performance-card';
-      card.innerHTML='<h2>'+team+'</h2><div class="team-performance-sub">'+members.length+' assigned · Competition-to-date totals</div><div class="team-metric-grid">'+defs.map(([k,label])=>'<div class="team-metric"><span>'+label+'</span><strong>'+totals[k]+'</strong></div>').join('')+'<div class="team-metric"><span>🏆 Grand Slams</span><strong>'+slams+'</strong></div><div class="team-metric"><span>⭐ Slam Bonus</span><strong>+'+slamBonus+'</strong></div><div class="team-metric"><span>📈 NPS Bonus</span><strong>+'+npsBonus+'</strong></div><div class="team-metric"><span>🏁 Total Points</span><strong>'+points+'</strong></div></div><div class="team-section-title">Individual Contributions</div><div class="team-roster-wrap"><table class="team-roster-table"><thead><tr><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Team Member">Team Member <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by AppleCare+">AppleCare+ <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Upgrades">Upgrades <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Services">Services <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Business">Business <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Accessories">Accessories <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Grand Slams">Grand Slams <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Slam Bonus">Slam Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by NPS Streaks">NPS Streaks <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by NPS Bonus">NPS Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Total Bonus">Total Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Points">Points <span class="sort-indicator" aria-hidden="true">↕</span></th></tr></thead><tbody>'+members.map(m=>'<tr><td>'+escapeHtml(m.name)+'</td>'+defs.map(([k])=>'<td>'+Number(m[k]||0)+'</td>').join('')+'<td>'+m.slams+'</td><td>+'+m.bonus+'</td><td><input class="nps-streak-input" type="number" min="0" step="1" inputmode="numeric" aria-label="NPS streaks for '+escapeHtml(m.name)+'" data-nps-member="'+escapeHtml(m.name)+'" data-nps-team="'+escapeHtml(m.team)+'" value="'+m.nps+'" style="width:76px;max-width:100%;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);border-radius:7px;padding:6px;text-align:center;"></td><td>+'+m.npsBonus+'</td><td>+'+(m.bonus+m.npsBonus)+'</td><td><strong>'+(defs.reduce((sum,[k])=>sum+Number(m[k]||0),0)+m.bonus+m.npsBonus)+'</strong></td></tr>').join('')+'<tr class="team-total-row"><td>TEAM TOTAL</td>'+defs.map(([k])=>'<td>'+totals[k]+'</td>').join('')+'<td>'+slams+'</td><td>+'+slamBonus+'</td><td>'+npsStreaks+'</td><td>+'+npsBonus+'</td><td>+'+(slamBonus+npsBonus)+'</td><td>'+points+'</td></tr></tbody></table></div>';
+      card.innerHTML='<h2>'+team+'</h2><div class="team-performance-sub">'+members.length+' assigned · Competition-to-date totals</div><div class="team-metric-grid">'+defs.map(([k,label])=>'<div class="team-metric"><span>'+pzIconLabel(label)+'</span><strong>'+totals[k]+'</strong></div>').join('')+'<div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Grand Slams</span><strong>'+slams+'</strong></div><div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Slam Bonus</span><strong>+'+slamBonus+'</strong></div><div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>NPS Bonus</span><strong>+'+npsBonus+'</strong></div><div class="team-metric"><span><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Total Points</span><strong>'+points+'</strong></div></div><div class="team-section-title">Individual Contributions</div><div class="team-roster-wrap"><table class="team-roster-table"><thead><tr><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Team Member">Team Member <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by AppleCare+">AppleCare+ <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Upgrades">Upgrades <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Services">Services <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Business">Business <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Accessories">Accessories <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Grand Slams">Grand Slams <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Slam Bonus">Slam Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by NPS Streaks">NPS Streaks <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by NPS Bonus">NPS Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Total Bonus">Total Bonus <span class="sort-indicator" aria-hidden="true">↕</span></th><th class="contribution-sort-header" onclick="sortContributionTable(this)" role="button" tabindex="0" aria-label="Sort by Points">Points <span class="sort-indicator" aria-hidden="true">↕</span></th></tr></thead><tbody>'+members.map(m=>'<tr><td>'+escapeHtml(m.name)+'</td>'+defs.map(([k])=>'<td>'+Number(m[k]||0)+'</td>').join('')+'<td>'+m.slams+'</td><td>+'+m.bonus+'</td><td><input class="nps-streak-input" type="number" min="0" step="1" inputmode="numeric" aria-label="NPS streaks for '+escapeHtml(m.name)+'" data-nps-member="'+escapeHtml(m.name)+'" data-nps-team="'+escapeHtml(m.team)+'" value="'+m.nps+'" style="width:76px;max-width:100%;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);border-radius:7px;padding:6px;text-align:center;"></td><td>+'+m.npsBonus+'</td><td>+'+(m.bonus+m.npsBonus)+'</td><td><strong>'+(defs.reduce((sum,[k])=>sum+Number(m[k]||0),0)+m.bonus+m.npsBonus)+'</strong></td></tr>').join('')+'<tr class="team-total-row"><td>TEAM TOTAL</td>'+defs.map(([k])=>'<td>'+totals[k]+'</td>').join('')+'<td>'+slams+'</td><td>+'+slamBonus+'</td><td>'+npsStreaks+'</td><td>+'+npsBonus+'</td><td>+'+(slamBonus+npsBonus)+'</td><td>'+points+'</td></tr></tbody></table></div>';
       host.appendChild(card);
     });
     if(!host.dataset.npsHandler){
@@ -3451,23 +3660,24 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       if (btnClearCheckins) btnClearCheckins.style.display = 'inline-flex';
       if (btnReset) btnReset.style.display = 'inline-flex';
       if (btnAddMember) btnAddMember.style.display = 'inline-flex';
-      document.getElementById('th-notes').textContent = 'Notes / Focus';
-      document.getElementById('tot-notes').textContent = '-';
+      document.getElementById('th-notes').style.display = 'none';
+      document.getElementById('tot-notes').style.display = 'none';
     } else if (tab === 'priorday') {
       if (periodSelector) periodSelector.style.display = 'none';
       if (btnUndo) btnUndo.style.display = 'none';
       if (btnClearCheckins) btnClearCheckins.style.display = 'none';
       if (btnReset) btnReset.style.display = 'none';
       if (btnAddMember) btnAddMember.style.display = 'none';
-      document.getElementById('th-notes').textContent = 'Notes / Focus';
-      const newestArchive = getNewestPriorArchive();
-      document.getElementById('tot-notes').textContent = newestArchive ? `Archive: ${newestArchive.date}` : 'No Prior Day Data';
+      document.getElementById('th-notes').style.display = 'none';
+      document.getElementById('tot-notes').style.display = 'none';
     } else {
       if (periodSelector) periodSelector.style.display = 'inline-block';
       if (btnUndo) btnUndo.style.display = 'none';
       if (btnClearCheckins) btnClearCheckins.style.display = 'none';
       if (btnReset) btnReset.style.display = 'none';
       if (btnAddMember) btnAddMember.style.display = 'none';
+      document.getElementById('th-notes').style.display = '';
+      document.getElementById('tot-notes').style.display = '';
       document.getElementById('th-notes').textContent = 'Performance Pace';
       document.getElementById('tot-notes').textContent = 'Store Summary';
       if (periodSelector) populatePeriodSelector(tab);
@@ -3578,13 +3788,11 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   function flashAutoSaveBadge(txt) {
     const badge = document.getElementById('autoSaveBadge');
     if (badge) {
-      badge.textContent = txt;
-      badge.style.borderColor = '#34c759';
-      badge.style.color = '#34c759';
+      badge.textContent = pzStripEmoji(txt);
+      badge.dataset.state = /^⚠️/u.test(txt) ? 'bad' : 'live';
       setTimeout(() => {
-        badge.textContent = '⚡ Real-Time Sync • Saves Automatically';
-        badge.style.borderColor = '';
-        badge.style.color = '';
+        badge.textContent = 'Real-Time Sync • Saves Automatically';
+        delete badge.dataset.state;
       }, 10000);
     }
   }
@@ -4677,9 +4885,28 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   window.addEventListener('online', ensureConnected);
   window.addEventListener('focus', ensureConnected);
 
+  // Apple Neutral theme: turn an emoji-prefixed label into a line icon + text
+  function pzIconLabel(label) {
+    const map = {'🍎':'shield','🛍️':'bag','💼':'brief','🎧':'phones','🏆':'trophy'};
+    const t = String(label || '');
+    if (/^🆙 T@A Sign🆙/u.test(t)) return '<svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up';
+    if (/^🆙 /u.test(t)) return '<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>' + t.slice(3);
+    for (const e in map) if (t.startsWith(e + ' ')) return '<svg class="ic" aria-hidden="true"><use href="#i-' + map[e] + '"/></svg>' + t.slice(e.length + 1);
+    return t;
+  }
+  // Apple Neutral theme: the leading emoji becomes a coloured status dot
+  function pzBadgeState(txt) {
+    const t = String(txt || '');
+    if (/^(🔴|⚠️)/u.test(t)) return 'bad';
+    if (/^🟢/u.test(t)) return 'live';
+    return 'idle';
+  }
+  function pzStripEmoji(txt) {
+    return String(txt || '').replace(/^[\p{Extended_Pictographic}\u{FE0F}\u{200D}\s]+/u, '');
+  }
   function setSyncBadge(txt) {
     const el = document.getElementById('syncStatus');
-    if (el) el.textContent = txt;
+    if (el) { el.dataset.state = pzBadgeState(txt); el.textContent = pzStripEmoji(txt); }
   }
 
 
