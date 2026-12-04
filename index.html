@@ -1239,6 +1239,10 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 .views-menu-btn.has-active{background:var(--tab-active-bg);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04)}
 .view-nav,.timeframe-nav{margin:0!important}
 #periodSelector{margin:0 0 10px}
+
+/* More menu: one line per item, same as the GB tracker */
+#moreMenu{min-width:220px}
+#moreMenu button{min-height:42px;padding:8px 12px;gap:12px;font-size:15px;white-space:nowrap}
 </style>
 
 
@@ -5476,4 +5480,8 @@ function pzSyncViewsMenu(){ const act=document.querySelector('#viewsMenu .views-
 document.addEventListener('click',function(e){ if(!e.target.closest('.views-menu-wrap')) pzCloseViewsMenu(); });
 document.querySelectorAll('#viewsMenu .views-item').forEach(function(it){ it.addEventListener('click',pzCloseViewsMenu); });
 (function(){ if(typeof switchTab!=='function') return; const orig=switchTab; switchTab=function(){ const r=orig.apply(this,arguments); try{ pzSyncViewsMenu(); }catch(e){} return r; }; pzSyncViewsMenu(); })();
+</script>
+<script>
+/* Keep the More menu on screen: when the button wraps to the left side, open the menu to the right of it */
+(function(){ if(typeof toggleMoreMenu!=='function') return; const orig=toggleMoreMenu; toggleMoreMenu=function(){ const r=orig.apply(this,arguments); try{ const m=document.getElementById('moreMenu'); if(m){ m.style.left=''; m.style.right=''; if(m.classList.contains('open')){ if(typeof pzCloseViewsMenu==='function') pzCloseViewsMenu(); const box=m.getBoundingClientRect(); if(box.left<8){ m.style.setProperty('left','0','important'); m.style.setProperty('right','auto','important'); } } } }catch(e){} return r; }; })();
 </script>
