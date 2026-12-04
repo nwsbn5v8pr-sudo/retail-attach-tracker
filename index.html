@@ -1390,7 +1390,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             <th style="text-align:center;" id="th-step" onclick="setColumnSort('step')">
               Apple Steps of Services <span class="sort-icon" id="sort-icon-step">↕</span>
             </th>
-            <th id="th-notes">Notes / Focus</th><th>Weekly Focus</th><th style="text-align:center;">Follow-Up ✓</th>
+            <th id="th-notes" style="display:none">Performance Pace</th><th>Weekly Focus</th><th style="text-align:center;">Follow-Up ✓</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -1405,7 +1405,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             <td style="text-align:center;" id="tot-biz">0</td>
             <td style="text-align:center;" id="tot-acc">0</td>
             <td style="text-align:center;" id="tot-step">-</td>
-            <td id="tot-notes">-</td><td id="tot-weekly-focus">-</td><td id="tot-weekly-followup" style="text-align:center;">-</td>
+            <td id="tot-notes" style="display:none">-</td><td id="tot-weekly-focus">-</td><td id="tot-weekly-followup" style="text-align:center;">-</td>
           </tr>
         </tfoot>
       </table>
@@ -2642,7 +2642,11 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   const WEEKLY_FOCUS_KEY = "pz_weekly_focus_followup_v1";
   let weeklyFocusData = {};
   try { weeklyFocusData = JSON.parse(localStorage.getItem(WEEKLY_FOCUS_KEY) || "{}") || {}; } catch (_) { weeklyFocusData = {}; }
-  function weeklyFocusKeyForNow() { const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  // The focus week turns over on Saturday at 6:00 PM. Shifting the clock forward
+  // 30 hours (Sat 6 PM -> Mon 12 AM) keeps the Monday-dated week keys already
+  // stored in the cloud, so the current week's entries carry on until then.
+  const WEEKLY_FOCUS_RESET_SHIFT_MS = 30 * 60 * 60 * 1000;
+  function weeklyFocusKeyForNow() { const d=new Date(Date.now()+WEEKLY_FOCUS_RESET_SHIFT_MS); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   function weeklyFocusRecord(id) { const wk=weeklyFocusKeyForNow(); if(!weeklyFocusData[wk]) weeklyFocusData[wk]={}; return weeklyFocusData[wk][String(id)] || {focus:"",followed_up:false}; }
   let weeklyFocusCloudTimer = null;
   function weeklyFocusWeekEnd(weekStart) { const d=new Date(weekStart+"T12:00:00"); d.setDate(d.getDate()+6); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -2701,7 +2705,13 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
     el.addEventListener("blur", () => { el.value = el.value.trim(); pzSizeDailyFocus(el); });
     pzRenderDailyFocus();
-    setInterval(pzRenderDailyFocus, 60 * 1000); // picks up the new day after rollover
+    let pzFocusWeek = weeklyFocusKeyForNow();
+    setInterval(() => {
+      pzRenderDailyFocus(); // picks up the new day after rollover
+      const wk = weeklyFocusKeyForNow();
+      const editing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("weekly-focus-input");
+      if (wk !== pzFocusWeek && !editing) { pzFocusWeek = wk; renderTableStructure(); if (typeof updateTotals === "function") updateTotals(); }
+    }, 60 * 1000);
   });
   function buildRowElement(p) {
     const isLive = (currentTab === 'daily');
@@ -2775,9 +2785,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
             <option value="Extend" ${p.step === 'Extend' ? 'selected' : ''}>Extend</option>
           </select>
         </td>
-        <td>
-          <textarea class="notes-input" id="notes-${p.id}" type="text" placeholder="Add note / focus..." value="${escapeHtml(p.notes || '')}" onclick="event.stopPropagation()" oninput="saveNote('${jsAttr(p.id)}', this.value)" rows="1"></textarea>
-        </td>
         <td><textarea class="weekly-focus-input" id="weekly-focus-${p.id}" rows="2" placeholder="Set this week's focus..." onclick="event.stopPropagation()" oninput="saveWeeklyFocus('${p.id}','focus',this.value)">${escapeHtml(weeklyFocusRecord(p.id).focus || "")}</textarea></td>
         <td style="text-align:center;"><input class="weekly-followup-check" type="checkbox" aria-label="Follow-up completed" ${weeklyFocusRecord(p.id).followed_up ? "checked" : ""} onchange="saveWeeklyFocus('${p.id}','followed_up',this.checked)"></td>
       `;
@@ -2805,7 +2812,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         <td style="text-align:center;"><span class="aggregate-val">${p.biz}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.acc}</span></td>
         <td style="text-align:center;"><span style="color:var(--text-secondary); font-size:12px;">${p.step || '-'}</span></td>
-        <td><span style="color:var(--text-secondary); font-size:12px;">${p.notes || '-'}</span></td><td><span style="font-size:12px;">${escapeHtml(weeklyFocusRecord(p.id).focus || "-")}</span></td><td style="text-align:center;">${weeklyFocusRecord(p.id).followed_up ? "✓" : "—"}</td>
+        <td><span style="font-size:12px;">${escapeHtml(weeklyFocusRecord(p.id).focus || "-")}</span></td><td style="text-align:center;">${weeklyFocusRecord(p.id).followed_up ? "✓" : "—"}</td>
       `;
     } else {
       const slamBadge = p.slamsAchieved > 0 
@@ -3653,23 +3660,24 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       if (btnClearCheckins) btnClearCheckins.style.display = 'inline-flex';
       if (btnReset) btnReset.style.display = 'inline-flex';
       if (btnAddMember) btnAddMember.style.display = 'inline-flex';
-      document.getElementById('th-notes').textContent = 'Notes / Focus';
-      document.getElementById('tot-notes').textContent = '-';
+      document.getElementById('th-notes').style.display = 'none';
+      document.getElementById('tot-notes').style.display = 'none';
     } else if (tab === 'priorday') {
       if (periodSelector) periodSelector.style.display = 'none';
       if (btnUndo) btnUndo.style.display = 'none';
       if (btnClearCheckins) btnClearCheckins.style.display = 'none';
       if (btnReset) btnReset.style.display = 'none';
       if (btnAddMember) btnAddMember.style.display = 'none';
-      document.getElementById('th-notes').textContent = 'Notes / Focus';
-      const newestArchive = getNewestPriorArchive();
-      document.getElementById('tot-notes').textContent = newestArchive ? `Archive: ${newestArchive.date}` : 'No Prior Day Data';
+      document.getElementById('th-notes').style.display = 'none';
+      document.getElementById('tot-notes').style.display = 'none';
     } else {
       if (periodSelector) periodSelector.style.display = 'inline-block';
       if (btnUndo) btnUndo.style.display = 'none';
       if (btnClearCheckins) btnClearCheckins.style.display = 'none';
       if (btnReset) btnReset.style.display = 'none';
       if (btnAddMember) btnAddMember.style.display = 'none';
+      document.getElementById('th-notes').style.display = '';
+      document.getElementById('tot-notes').style.display = '';
       document.getElementById('th-notes').textContent = 'Performance Pace';
       document.getElementById('tot-notes').textContent = 'Store Summary';
       if (periodSelector) populatePeriodSelector(tab);
