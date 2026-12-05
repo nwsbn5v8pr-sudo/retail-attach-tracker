@@ -1320,6 +1320,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             <button class="tab-btn views-item" id="tab-monthly" onclick="switchTab('monthly')" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-calgrid"/></svg>Monthly</button>
             <button class="tab-btn views-item" id="tab-quarterly" onclick="switchTab('quarterly')" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>Quarterly</button>
             <button class="tab-btn views-item" id="tab-history" onclick="switchTab('history')" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>History</button>
+            <button class="tab-btn views-item" id="tab-connect" onclick="switchTab('connect')" role="menuitem"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Connect Lists</button>
           </div>
         </div>
       </div>
@@ -1556,6 +1557,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     </article>
     </div>
   </section>
+  <section id="connectView" aria-label="Connect Lists"></section>
 
 <script id="pz-static-passgate-script">
 (function () {
@@ -5543,5 +5545,225 @@ document.querySelectorAll('#viewsMenu .views-item').forEach(function(it){ it.add
   }
   const orig = updateTotals;
   updateTotals = function(){ const r = orig.apply(this, arguments); try { check(); } catch (e) {} return r; };
+})();
+</script>
+<style id="connect-lists-style">
+#connectView{display:none;margin:0 0 24px}
+#connectView.open{display:block}
+.cl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 2px 12px}
+.cl-head h2{font-size:22px;margin:0;font-weight:700;letter-spacing:-.3px;color:var(--text-primary)}
+.cl-head p{margin:3px 0 0;color:var(--text-secondary);font-size:13px}
+.cl-btn{background:#0071e3;color:#fff;border:0;border-radius:10px;padding:0 14px;min-height:40px;font-weight:600;font-size:14px;display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-family:inherit;white-space:nowrap}
+.cl-btn.ghost{background:var(--bg-primary);color:#0071e3}
+.cl-btn.danger{background:#d70015}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.cl-card{background:var(--bg-card);border-radius:16px;padding:14px 14px 6px;box-shadow:0 1px 3px rgba(0,0,0,.05);min-width:0}
+.cl-card-h{display:flex;align-items:flex-start;gap:8px}
+.cl-card-h h3{flex:1;margin:0;font-size:17px;font-weight:700;color:var(--text-primary);display:flex;gap:8px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.cl-dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.cl-icon{width:34px;height:34px;border-radius:9px;border:0;background:var(--bg-primary);color:var(--text-secondary);display:grid;place-items:center;cursor:pointer;flex:none}
+.cl-icon svg{width:16px;height:16px}
+.cl-icon.del{color:#d70015}
+.cl-meta{color:var(--text-secondary);font-size:12px;margin:4px 0 2px}
+.cl-why{color:var(--text-secondary);font-size:13px;margin:4px 0 0;font-style:italic}
+.cl-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;table-layout:fixed}
+.cl-t th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-secondary);text-align:left;padding:6px 4px;border-bottom:1px solid var(--border);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-t td{padding:6px 4px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text-primary)}
+.cl-t .c-name{width:28%}.cl-t .c-val{width:22%}.cl-t .c-done{width:46px;text-align:center}
+.cl-t td.c-name b{font-weight:600;display:block;overflow-wrap:anywhere;line-height:1.2}
+.cl-t tr.done td{background:rgba(52,199,89,.08)}
+.cl-t tr.done td.c-name b{color:var(--text-secondary)}
+.cl-in{width:100%;box-sizing:border-box;background:var(--bg-primary);border:1px solid transparent;border-radius:8px;padding:7px 8px;font:inherit;font-size:14px;color:var(--text-primary);min-height:36px}
+.cl-in:focus{outline:none;border-color:#0071e3;background:var(--bg-card)}
+textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
+.cl-valwrap{position:relative}.cl-valwrap .cl-in{padding-right:22px}
+.cl-valwrap span{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--text-secondary);font-size:13px;pointer-events:none}
+.cl-box{width:28px;height:28px;border-radius:8px;border:2px solid var(--border-strong);background:transparent;display:inline-grid;place-items:center;cursor:pointer;padding:0}
+.cl-box.on{background:#248a3d;border-color:#248a3d}
+.cl-box.on:after{content:'';width:10px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.cl-add{display:block;width:100%;text-align:left;background:none;border:0;color:#0071e3;font:600 14px inherit;font-family:inherit;padding:10px 4px;cursor:pointer}
+.cl-count{font-size:12px;color:var(--text-secondary);font-weight:600;white-space:nowrap;padding-top:9px}
+.cl-empty{background:var(--bg-card);border-radius:16px;padding:36px 20px;text-align:center;color:var(--text-secondary)}
+.cl-empty b{display:block;color:var(--text-primary);font-size:17px;margin-bottom:6px}
+.cl-note{font-size:12px;color:#a05a00;margin:-4px 2px 10px}
+.cl-modal{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:3000;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.cl-modal.open{display:flex}
+.cl-sheet{width:100%;max-width:560px;background:var(--bg-card);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--text-primary)}
+.cl-sheet h2{margin:0 0 14px;font-size:20px}
+.cl-f{margin-bottom:12px}
+.cl-f>label{display:block;font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+.cl-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cl-f .cl-in{padding:10px 12px;font-size:15px}
+.cl-seg{display:inline-flex;background:var(--bg-primary);border-radius:9px;padding:3px;gap:3px}
+.cl-seg button{border:0;background:transparent;border-radius:7px;padding:7px 14px;font:600 14px inherit;font-family:inherit;color:var(--text-secondary);cursor:pointer}
+.cl-seg button.on{background:var(--bg-card);color:var(--text-primary);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.cl-colors{display:flex;gap:12px}
+.cl-colors button{width:28px;height:28px;border-radius:50%;border:0;cursor:pointer}
+.cl-colors button.on{box-shadow:0 0 0 3px var(--bg-card),0 0 0 5px var(--text-primary)}
+.cl-pick{background:var(--bg-primary);border-radius:12px;padding:2px 12px;max-height:300px;overflow:auto}
+.cl-p{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);cursor:pointer;font-size:15px}
+.cl-p:first-child{border-top:0}
+.cl-p .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--border-strong);flex:none;display:grid;place-items:center}
+.cl-p.on .ck{background:#0071e3;border-color:#0071e3}
+.cl-p.on .ck:after{content:'';width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.cl-p .nm{flex:1;font-weight:600}.cl-p .rl{display:block;color:var(--text-secondary);font-size:12px;font-weight:400}
+.cl-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.cl-err{color:#d70015;font-size:13px;margin:0 0 8px;min-height:0}
+@media (max-width:520px){.cl-grid{grid-template-columns:1fr}.cl-head{flex-direction:column}}
+</style>
+<script id="connect-lists-script">
+/* ===== Connect Lists (Reports > Connect Lists) =====
+   Managers create a list per topic (typed in), pick team members, then track
+   Status (text), a Number or % column, and a Completed checkbox per person.
+   Each list is one row in pz_connect_lists and syncs to every iPad.
+   Delete is a soft delete (deleted = true) so a mistake can be recovered. */
+(function(){
+  const TABLE='pz_connect_lists', LS='pz_connect_lists_v1';
+  const COLORS=['#0071e3','#af52de','#ff9500','#248a3d','#ff3b30','#5ac8fa'];
+  let lists={}, cloudOk=null, open=false, editing=null, form=null, chan=null;
+  const saveTimers={};
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid=()=>'cl_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const nowIso=()=>new Date().toISOString();
+  function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(lists));}catch(e){}}
+  try{lists=JSON.parse(localStorage.getItem(LS)||'{}')||{};}catch(e){lists={};}
+  function apply(row){
+    if(!row||!row.id) return;
+    const cur=lists[row.id];
+    if(cur && String(cur.updated_at||'')>String(row.updated_at||'')) return;
+    let items=row.items; if(typeof items==='string'){try{items=JSON.parse(items)}catch(e){items=[]}}
+    lists[row.id]=Object.assign({},row,{items:Array.isArray(items)?items:[]});
+  }
+  async function loadCloud(){
+    if(typeof pzRestRequest!=='function'||typeof supabaseReady==='undefined'||!supabaseReady) return;
+    try{
+      const rows=await pzRestRequest(TABLE+'?select=*&order=created_at.asc',{});
+      (rows||[]).forEach(apply); cloudOk=true; saveLocal();
+      // push anything made while offline
+      Object.values(lists).forEach(l=>{ if(l._pending) queueSave(l.id); });
+      subscribe();
+    }catch(e){ cloudOk=false; console.warn('Connect Lists cloud unavailable; saving on this iPad only.',e); }
+    if(open) render();
+  }
+  function subscribe(){
+    if(chan||typeof supabaseClient==='undefined'||!supabaseClient) return;
+    try{
+      chan=supabaseClient.channel('pz-connect-lists')
+        .on('postgres_changes',{event:'*',schema:'public',table:TABLE},p=>{ if(p.new&&p.new.id){apply(p.new);saveLocal(); if(open&&!isTyping()) render();} })
+        .subscribe();
+    }catch(e){}
+  }
+  function isTyping(){const a=document.activeElement;return a&&a.closest&&a.closest('#connectView .cl-card')&&/INPUT|TEXTAREA/.test(a.tagName);}
+  async function pushRow(id){
+    const l=lists[id]; if(!l) return;
+    if(!cloudOk){ l._pending=true; saveLocal(); return; }
+    const body={id:l.id,topic:l.topic,color:l.color,manager:l.manager||'',due:l.due||null,why:l.why||'',measure_label:l.measure_label||'',measure_type:l.measure_type||'number',items:l.items||[],deleted:!!l.deleted,created_at:l.created_at,updated_at:l.updated_at};
+    try{ await pzRestRequest(TABLE+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)}); delete l._pending; saveLocal(); }
+    catch(e){ l._pending=true; saveLocal(); console.warn('Connect list save failed',e); }
+  }
+  function queueSave(id,delay){ clearTimeout(saveTimers[id]); saveTimers[id]=setTimeout(()=>pushRow(id),delay==null?600:delay); }
+  function touch(id){ lists[id].updated_at=nowIso(); saveLocal(); queueSave(id); }
+  function roster(){ return (typeof data!=='undefined'&&Array.isArray(data)?data:[]).filter(m=>m&&!m.removed).map(m=>({id:String(m.id),name:m.displayName||(typeof displayMemberName==='function'?displayMemberName(m.name):m.name),role:m.role||''})).sort((a,b)=>a.name.localeCompare(b.name)); }
+  function fmtDue(d){ if(!d) return ''; const x=new Date(d+'T12:00:00'); return isNaN(x)?'':x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
+  const ICON_EDIT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+  const ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+  function render(){
+    const root=document.getElementById('connectView'); if(!root) return;
+    const live=Object.values(lists).filter(l=>!l.deleted).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+    let h=`<div class="cl-head"><div><h2>Connect Lists</h2><p>Team members to connect with, by topic. Saves automatically and shows on every iPad.</p></div><button class="cl-btn" type="button" onclick="pzConnect.openForm()">+ New List</button></div>`;
+    if(cloudOk===false) h+=`<div class="cl-note">Cloud save isn't set up yet, so lists are saved on this iPad only.</div>`;
+    if(!live.length) h+=`<div class="cl-empty"><b>No lists yet</b>Tap "+ New List" to add a topic and the team members you need to connect with.</div>`;
+    else h+=`<div class="cl-grid">${live.map(card).join('')}</div>`;
+    root.innerHTML=h+modalHtml();
+    root.querySelectorAll('textarea.cl-in').forEach(sizeTa);
+    if(form) paintForm();
+  }
+  function card(l){
+    const items=l.items||[]; const done=items.filter(i=>i.done).length;
+    const pct=l.measure_type==='percent';
+    const meta=[l.manager,l.due?'Due '+fmtDue(l.due):''].filter(Boolean).join(' · ');
+    return `<div class="cl-card" data-id="${esc(l.id)}">
+      <div class="cl-card-h"><h3><span class="cl-dot" style="background:${esc(l.color||COLORS[0])}"></span>${esc(l.topic)}</h3>
+        <span class="cl-count">${done}/${items.length} done</span>
+        <button class="cl-icon" type="button" title="Edit list" aria-label="Edit list" onclick="pzConnect.openForm('${esc(l.id)}')">${ICON_EDIT}</button>
+        <button class="cl-icon del" type="button" title="Delete list" aria-label="Delete list" onclick="pzConnect.askDelete('${esc(l.id)}')">${ICON_DEL}</button></div>
+      ${meta?`<div class="cl-meta">${esc(meta)}</div>`:''}${l.why?`<div class="cl-why">${esc(l.why)}</div>`:''}
+      <table class="cl-t"><colgroup><col class="c-name"><col><col class="c-val"><col class="c-done"></colgroup>
+      <tr><th>Employee</th><th>Status</th><th>${esc(l.measure_label||(pct?'%':'Number'))}</th><th class="c-done">Done</th></tr>
+      ${items.map(it=>`<tr class="${it.done?'done':''}" data-item="${esc(it.id)}">
+        <td class="c-name"><b>${esc(it.name)}</b></td>
+        <td><textarea class="cl-in" rows="1" placeholder="Add status…" oninput="pzConnect.edit(this,'status')">${esc(it.status||'')}</textarea></td>
+        <td><div class="cl-valwrap"><input class="cl-in" inputmode="decimal" value="${esc(it.value||'')}" placeholder="—" oninput="pzConnect.edit(this,'value')">${pct?'<span>%</span>':''}</div></td>
+        <td class="c-done"><button type="button" class="cl-box ${it.done?'on':''}" aria-label="Completed" aria-pressed="${it.done?'true':'false'}" onclick="pzConnect.toggle(this)"></button></td></tr>`).join('')}
+      </table>
+      <button class="cl-add" type="button" onclick="pzConnect.openForm('${esc(l.id)}')">+ Add employee</button></div>`;
+  }
+  function sizeTa(t){t.style.height='auto';t.style.height=t.scrollHeight+'px';}
+  function locate(el){ const c=el.closest('.cl-card'), r=el.closest('tr'); const l=c&&lists[c.dataset.id]; const it=l&&r&&(l.items||[]).find(i=>i.id===r.dataset.item); return {l,it}; }
+  function edit(el,field){ const {l,it}=locate(el); if(!it) return; let v=el.value; if(field==='value'){ v=v.replace(/[^0-9.\-]/g,''); if(v!==el.value) el.value=v; } else sizeTa(el); it[field]=v; touch(l.id); }
+  function toggle(el){ const {l,it}=locate(el); if(!it) return; it.done=!it.done; el.classList.toggle('on',it.done); el.setAttribute('aria-pressed',it.done?'true':'false'); el.closest('tr').classList.toggle('done',it.done); const c=el.closest('.cl-card').querySelector('.cl-count'); if(c) c.textContent=l.items.filter(i=>i.done).length+'/'+l.items.length+' done'; touch(l.id); }
+  // ----- create / edit form -----
+  function modalHtml(){ return `<div class="cl-modal" id="clModal" onclick="if(event.target===this)pzConnect.closeForm()"><div class="cl-sheet" id="clSheet"></div></div>`; }
+  function openForm(id){
+    const l=id&&lists[id];
+    form=l?{id,topic:l.topic,manager:l.manager||'',due:l.due||'',why:l.why||'',color:l.color||COLORS[0],measure_label:l.measure_label||'',measure_type:l.measure_type||'number',sel:new Set((l.items||[]).map(i=>String(i.member_id))),q:''}
+          :{id:null,topic:'',manager:'',due:'',why:'',color:COLORS[Object.values(lists).filter(x=>!x.deleted).length%COLORS.length],measure_label:'',measure_type:'number',sel:new Set(),q:''};
+    paintForm(); setTimeout(()=>{const t=document.getElementById('clTopic'); if(t&&!l) t.focus();},50);
+  }
+  function paintForm(){
+    const m=document.getElementById('clModal'), s=document.getElementById('clSheet'); if(!m||!s||!form) return;
+    const q=form.q.toLowerCase(); const people=roster().filter(p=>!q||p.name.toLowerCase().includes(q)||p.role.toLowerCase().includes(q));
+    s.innerHTML=`<h2>${form.id?'Edit List':'New Connect List'}</h2>
+     <div class="cl-f"><label for="clTopic">Topic</label><input id="clTopic" class="cl-in" maxlength="60" placeholder="e.g. Attendance, C&amp;P Usage, Low NPS" value="${esc(form.topic)}" oninput="pzConnect.f('topic',this.value)"></div>
+     <div class="cl-row2"><div class="cl-f"><label for="clMgr">Manager</label><input id="clMgr" class="cl-in" maxlength="40" placeholder="Your name" value="${esc(form.manager)}" oninput="pzConnect.f('manager',this.value)"></div>
+       <div class="cl-f"><label for="clDue">Due (optional)</label><input id="clDue" class="cl-in" type="date" value="${esc(form.due)}" onchange="pzConnect.f('due',this.value)"></div></div>
+     <div class="cl-row2"><div class="cl-f"><label for="clMeas">Number column name</label><input id="clMeas" class="cl-in" maxlength="20" placeholder="e.g. C&amp;P %, Intros" value="${esc(form.measure_label)}" oninput="pzConnect.f('measure_label',this.value)"></div>
+       <div class="cl-f"><label>Number or %</label><div class="cl-seg"><button type="button" class="${form.measure_type==='number'?'on':''}" onclick="pzConnect.f('measure_type','number',1)">Number</button><button type="button" class="${form.measure_type==='percent'?'on':''}" onclick="pzConnect.f('measure_type','percent',1)">%</button></div></div></div>
+     <div class="cl-f"><label>Color</label><div class="cl-colors">${COLORS.map(c=>`<button type="button" aria-label="Color" class="${c===form.color?'on':''}" style="background:${c}" onclick="pzConnect.f('color','${c}',1)"></button>`).join('')}</div></div>
+     <div class="cl-f"><label for="clWhy">Why (optional)</label><input id="clWhy" class="cl-in" maxlength="120" placeholder="What this list is for" value="${esc(form.why)}" oninput="pzConnect.f('why',this.value)"></div>
+     <div class="cl-f"><label>Team members · <span id="clSelN">${form.sel.size}</span> selected</label><input class="cl-in" style="margin-bottom:8px" placeholder="Search name or role…" value="${esc(form.q)}" oninput="pzConnect.search(this.value)">
+       <div class="cl-pick" id="clPick">${people.map(p=>`<div class="cl-p ${form.sel.has(p.id)?'on':''}" data-mid="${esc(p.id)}" onclick="pzConnect.pick(this)"><span class="ck"></span><span class="nm">${esc(p.name)}<span class="rl">${esc(p.role)}</span></span></div>`).join('')||'<div class="cl-p" style="cursor:default;color:var(--text-secondary)">No team members found</div>'}</div></div>
+     <div class="cl-err" id="clErr"></div>
+     <div class="cl-actions"><button class="cl-btn ghost" type="button" onclick="pzConnect.closeForm()">Cancel</button><button class="cl-btn" type="button" onclick="pzConnect.saveForm()">${form.id?'Save Changes':'Save List'}</button></div>`;
+    m.classList.add('open');
+  }
+  function f(k,v,repaint){ if(!form) return; form[k]=v; if(repaint) paintForm(); }
+  function search(v){ form.q=v; const keep=document.activeElement; paintForm(); const inp=document.querySelector('#clSheet input[placeholder^="Search"]'); if(inp){inp.focus(); inp.setSelectionRange(v.length,v.length);} }
+  function pick(el){ const id=el.dataset.mid; if(!id) return; if(form.sel.has(id)) form.sel.delete(id); else form.sel.add(id); el.classList.toggle('on'); const n=document.getElementById('clSelN'); if(n) n.textContent=form.sel.size; }
+  function closeForm(){ form=null; const m=document.getElementById('clModal'); if(m) m.classList.remove('open'); }
+  function saveForm(){
+    const topic=(form.topic||'').trim(); const err=document.getElementById('clErr');
+    if(!topic){ if(err) err.textContent='Type a topic for this list.'; return; }
+    const r=roster(); const byId={}; r.forEach(p=>byId[p.id]=p);
+    const id=form.id||uid(); const prev=lists[id]; const prevItems=prev?prev.items||[]:[];
+    const items=[]; prevItems.forEach(it=>{ if(form.sel.has(String(it.member_id))) items.push(it); });
+    form.sel.forEach(mid=>{ if(!items.some(it=>String(it.member_id)===mid)){ const p=byId[mid]; items.push({id:uid(),member_id:mid,name:p?p.name:mid,status:'',value:'',done:false}); } });
+    lists[id]=Object.assign({},prev||{created_at:nowIso()},{id,topic,manager:form.manager.trim(),due:form.due||null,why:form.why.trim(),color:form.color,measure_label:form.measure_label.trim(),measure_type:form.measure_type,items,deleted:false,updated_at:nowIso()});
+    saveLocal(); queueSave(id,0); closeForm(); render();
+  }
+  function askDelete(id){
+    const l=lists[id]; if(!l) return; const s=document.getElementById('clSheet'), m=document.getElementById('clModal'); form=null;
+    s.innerHTML=`<h2>Delete "${esc(l.topic)}"?</h2><p style="color:var(--text-secondary);margin:0 0 16px">This removes the list and its ${ (l.items||[]).length } team members from every iPad.</p>
+      <div class="cl-actions"><button class="cl-btn ghost" type="button" onclick="pzConnect.closeForm()">Cancel</button><button class="cl-btn danger" type="button" onclick="pzConnect.del('${esc(id)}')">Delete List</button></div>`;
+    m.classList.add('open');
+  }
+  function del(id){ const l=lists[id]; if(!l) return; l.deleted=true; touch(id); queueSave(id,0); closeForm(); render(); }
+  // ----- view switching -----
+  function show(){
+    open=true; switchTab('history'); open=true;
+    ['historyCard','topPerformersSection','dailyFocusCard','viewNav','filterPanel','mainTableCard','teamPerformancePage'].forEach(i=>{const e=document.getElementById(i); if(e) e.style.display='none';});
+    const k=document.querySelector('.kpi-grid'); if(k) k.style.display='none';
+    document.getElementById('connectView').classList.add('open');
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    const t=document.getElementById('tab-connect'); if(t) t.classList.add('active');
+    if(typeof pzSyncViewsMenu==='function') pzSyncViewsMenu();
+    render(); loadCloud();
+  }
+  function hide(){ open=false; const v=document.getElementById('connectView'); if(v) v.classList.remove('open'); const d=document.getElementById('dailyFocusCard'); if(d) d.style.display=''; const n=document.getElementById('viewNav'); if(n) n.style.display=''; }
+  if(typeof switchTab==='function'){ const orig=switchTab; switchTab=function(tab){ if(tab==='connect'){ show(); return; } hide(); return orig.apply(this,arguments); }; }
+  window.pzConnect={openForm,closeForm,saveForm,f,search,pick,edit,toggle,askDelete,del,render,show,_lists:()=>lists,_cloud:()=>cloudOk};
+  // load once the cloud connects, and refresh every 30s as a backup to realtime
+  let tries=0; const boot=setInterval(()=>{ if(typeof supabaseReady!=='undefined'&&supabaseReady){ clearInterval(boot); loadCloud(); } else if(++tries>60) clearInterval(boot); },1000);
+  setInterval(()=>{ if(open&&!isTyping()&&!form&&cloudOk!==false) loadCloud(); },30000);
 })();
 </script>
