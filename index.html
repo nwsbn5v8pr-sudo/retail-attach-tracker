@@ -5569,7 +5569,7 @@ document.querySelectorAll('#viewsMenu .views-item').forEach(function(it){ it.add
 .cl-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;table-layout:fixed}
 .cl-t th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-secondary);text-align:left;padding:6px 4px;border-bottom:1px solid var(--border);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cl-t td{padding:6px 4px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text-primary)}
-.cl-t .c-name{width:28%}.cl-t .c-val{width:22%}.cl-t .c-done{width:46px;text-align:center}
+.cl-t .c-val{width:34%}.cl-t .c-done{width:46px;text-align:center}
 .cl-t td.c-name b{font-weight:600;display:block;overflow-wrap:anywhere;line-height:1.2}
 .cl-t tr.done td{background:rgba(52,199,89,.08)}
 .cl-t tr.done td.c-name b{color:var(--text-secondary)}
@@ -5704,11 +5704,10 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
         <button class="cl-icon" type="button" title="Edit list" aria-label="Edit list" onclick="pzConnect.openForm('${esc(l.id)}')">${ICON_EDIT}</button>
         <button class="cl-icon del" type="button" title="Delete list" aria-label="Delete list" onclick="pzConnect.askDelete('${esc(l.id)}')">${ICON_DEL}</button></div>
       ${meta?`<div class="cl-meta">${esc(meta)}</div>`:''}${l.why?`<div class="cl-why">${esc(l.why)}</div>`:''}
-      <table class="cl-t"><colgroup><col class="c-name"><col><col class="c-val"><col class="c-done"></colgroup>
-      <tr><th>Employee</th><th>Status</th><th>${esc(l.measure_label||(pct?'%':'Number'))}</th><th class="c-done">Done</th></tr>
+      <table class="cl-t"><colgroup><col><col class="c-val"><col class="c-done"></colgroup>
+      <tr><th>Employee</th><th>${esc(l.measure_label||(pct?'%':'Number'))}</th><th class="c-done">Done</th></tr>
       ${items.map(it=>`<tr class="${it.done?'done':''}" data-item="${esc(it.id)}">
         <td class="c-name"><b>${esc(it.name)}</b></td>
-        <td><textarea class="cl-in" rows="1" placeholder="Add status…" oninput="pzConnect.edit(this,'status')">${esc(it.status||'')}</textarea></td>
         <td><div class="cl-valwrap"><input class="cl-in" inputmode="decimal" value="${esc(it.value||'')}" placeholder="—" oninput="pzConnect.edit(this,'value')">${pct?'<span>%</span>':''}</div></td>
         <td class="c-done"><button type="button" class="cl-box ${it.done?'on':''}" aria-label="Completed" aria-pressed="${it.done?'true':'false'}" onclick="pzConnect.toggle(this)"></button></td></tr>`).join('')}
       </table>
