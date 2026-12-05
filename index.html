@@ -5565,6 +5565,10 @@ document.querySelectorAll('#viewsMenu .views-item').forEach(function(it){ it.add
 .cl-icon svg{width:16px;height:16px}
 .cl-icon.del{color:#d70015}
 .cl-meta{color:var(--text-secondary);font-size:12px;margin:4px 0 2px}
+.cl-type{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:8px;vertical-align:1px}.cl-type.fb{background:rgba(255,149,0,.15);color:#a05a00}.cl-type.rec{background:rgba(52,199,89,.15);color:#1f7a37}
+.cl-sel{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+.cl-sheet select.cl-sel{height:44px!important;min-height:44px!important;padding:0 34px 0 12px!important;line-height:normal!important;font-size:15px!important;color:var(--text-primary)!important;background-color:var(--bg-primary)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;border:1px solid transparent!important;border-radius:8px!important}
+.cl-colors button{width:28px!important;height:28px!important;min-height:0!important;min-width:0!important;padding:0!important;flex:none}
 .cl-why{color:var(--text-secondary);font-size:13px;margin:4px 0 0;font-style:italic}
 .cl-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;table-layout:fixed}
 .cl-t th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-secondary);text-align:left;padding:6px 4px;border-bottom:1px solid var(--border);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5703,7 +5707,7 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
         <span class="cl-count">${done}/${items.length} done</span>
         <button class="cl-icon" type="button" title="Edit list" aria-label="Edit list" onclick="pzConnect.openForm('${esc(l.id)}')">${ICON_EDIT}</button>
         <button class="cl-icon del" type="button" title="Delete list" aria-label="Delete list" onclick="pzConnect.askDelete('${esc(l.id)}')">${ICON_DEL}</button></div>
-      ${meta?`<div class="cl-meta">${esc(meta)}</div>`:''}${l.why?`<div class="cl-why">${esc(l.why)}</div>`:''}
+      <div class="cl-meta">${l.why?`<span class="cl-type ${l.why==='Recognition'?'rec':'fb'}">${esc(l.why)}</span>`:''}${esc(meta)}</div>
       <table class="cl-t"><colgroup><col><col class="c-val"><col class="c-done"></colgroup>
       <tr><th>Employee</th><th>${esc(l.measure_label||(pct?'%':'Number'))}</th><th class="c-done">Done</th></tr>
       ${items.map(it=>`<tr class="${it.done?'done':''}" data-item="${esc(it.id)}">
@@ -5721,8 +5725,8 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
   function modalHtml(){ return `<div class="cl-modal" id="clModal" onclick="if(event.target===this)pzConnect.closeForm()"><div class="cl-sheet" id="clSheet"></div></div>`; }
   function openForm(id){
     const l=id&&lists[id];
-    form=l?{id,topic:l.topic,manager:l.manager||'',due:l.due||'',why:l.why||'',color:l.color||COLORS[0],measure_label:l.measure_label||'',measure_type:l.measure_type||'number',sel:new Set((l.items||[]).map(i=>String(i.member_id))),q:''}
-          :{id:null,topic:'',manager:'',due:'',why:'',color:COLORS[Object.values(lists).filter(x=>!x.deleted).length%COLORS.length],measure_label:'',measure_type:'number',sel:new Set(),q:''};
+    form=l?{id,topic:l.topic,manager:l.manager||'',due:l.due||'',why:(l.why==='Recognition'?'Recognition':'Feedback'),color:l.color||COLORS[0],measure_label:l.measure_label||'',measure_type:l.measure_type||'number',sel:new Set((l.items||[]).map(i=>String(i.member_id))),q:''}
+          :{id:null,topic:'',manager:'',due:'',why:'Feedback',color:COLORS[Object.values(lists).filter(x=>!x.deleted).length%COLORS.length],measure_label:'',measure_type:'number',sel:new Set(),q:''};
     paintForm(); setTimeout(()=>{const t=document.getElementById('clTopic'); if(t&&!l) t.focus();},50);
   }
   function paintForm(){
@@ -5733,7 +5737,7 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
      <div class="cl-row2"><div class="cl-f"><label for="clMgr">Manager</label><input id="clMgr" class="cl-in" maxlength="40" placeholder="Your name" value="${esc(form.manager)}" oninput="pzConnect.f('manager',this.value)"></div>
        <div class="cl-f"><label>Number or %</label><div class="cl-seg"><button type="button" class="${form.measure_type==='number'?'on':''}" onclick="pzConnect.f('measure_type','number',1)">Number</button><button type="button" class="${form.measure_type==='percent'?'on':''}" onclick="pzConnect.f('measure_type','percent',1)">%</button></div></div></div>
      <div class="cl-f"><label>Color</label><div class="cl-colors">${COLORS.map(c=>`<button type="button" aria-label="Color" class="${c===form.color?'on':''}" style="background:${c}" onclick="pzConnect.f('color','${c}',1)"></button>`).join('')}</div></div>
-     <div class="cl-f"><label for="clWhy">Why (optional)</label><input id="clWhy" class="cl-in" maxlength="120" placeholder="What this list is for" value="${esc(form.why)}" oninput="pzConnect.f('why',this.value)"></div>
+     <div class="cl-f"><label for="clWhy">Type</label><select id="clWhy" class="cl-in cl-sel" onchange="pzConnect.f('why',this.value)">${['Feedback','Recognition'].map(o=>`<option value="${o}" ${form.why===o?'selected':''}>${o}</option>`).join('')}</select></div>
      <div class="cl-f"><label>Team members · <span id="clSelN">${form.sel.size}</span> selected</label><input class="cl-in" style="margin-bottom:8px" placeholder="Search name or role…" value="${esc(form.q)}" oninput="pzConnect.search(this.value)">
        <div class="cl-pick" id="clPick">${people.map(p=>`<div class="cl-p ${form.sel.has(p.id)?'on':''}" data-mid="${esc(p.id)}" onclick="pzConnect.pick(this)"><span class="ck"></span><span class="nm">${esc(p.name)}<span class="rl">${esc(p.role)}</span></span></div>`).join('')||'<div class="cl-p" style="cursor:default;color:var(--text-secondary)">No team members found</div>'}</div></div>
      <div class="cl-err" id="clErr"></div>
