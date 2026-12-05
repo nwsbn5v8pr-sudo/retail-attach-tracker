@@ -5697,7 +5697,7 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
   function card(l){
     const items=l.items||[]; const done=items.filter(i=>i.done).length;
     const pct=l.measure_type==='percent';
-    const meta=[l.manager,l.due?'Due '+fmtDue(l.due):''].filter(Boolean).join(' · ');
+    const meta=l.manager||'';
     return `<div class="cl-card" data-id="${esc(l.id)}">
       <div class="cl-card-h"><h3><span class="cl-dot" style="background:${esc(l.color||COLORS[0])}"></span>${esc(l.topic)}</h3>
         <span class="cl-count">${done}/${items.length} done</span>
@@ -5731,8 +5731,6 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
     s.innerHTML=`<h2>${form.id?'Edit List':'New Connect List'}</h2>
      <div class="cl-f"><label for="clTopic">Topic</label><input id="clTopic" class="cl-in" maxlength="60" placeholder="e.g. Attendance, C&amp;P Usage, Low NPS" value="${esc(form.topic)}" oninput="pzConnect.f('topic',this.value)"></div>
      <div class="cl-row2"><div class="cl-f"><label for="clMgr">Manager</label><input id="clMgr" class="cl-in" maxlength="40" placeholder="Your name" value="${esc(form.manager)}" oninput="pzConnect.f('manager',this.value)"></div>
-       <div class="cl-f"><label for="clDue">Due (optional)</label><input id="clDue" class="cl-in" type="date" value="${esc(form.due)}" onchange="pzConnect.f('due',this.value)"></div></div>
-     <div class="cl-row2"><div class="cl-f"><label for="clMeas">Number column name</label><input id="clMeas" class="cl-in" maxlength="20" placeholder="e.g. C&amp;P %, Intros" value="${esc(form.measure_label)}" oninput="pzConnect.f('measure_label',this.value)"></div>
        <div class="cl-f"><label>Number or %</label><div class="cl-seg"><button type="button" class="${form.measure_type==='number'?'on':''}" onclick="pzConnect.f('measure_type','number',1)">Number</button><button type="button" class="${form.measure_type==='percent'?'on':''}" onclick="pzConnect.f('measure_type','percent',1)">%</button></div></div></div>
      <div class="cl-f"><label>Color</label><div class="cl-colors">${COLORS.map(c=>`<button type="button" aria-label="Color" class="${c===form.color?'on':''}" style="background:${c}" onclick="pzConnect.f('color','${c}',1)"></button>`).join('')}</div></div>
      <div class="cl-f"><label for="clWhy">Why (optional)</label><input id="clWhy" class="cl-in" maxlength="120" placeholder="What this list is for" value="${esc(form.why)}" oninput="pzConnect.f('why',this.value)"></div>
