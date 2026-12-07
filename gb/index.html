@@ -1928,7 +1928,9 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     }
     const previousSnapshot = undoStack.pop();
     try {
+      const beforeUndo = data;
       data = JSON.parse(previousSnapshot);
+      gbSaveUndoToCloud(beforeUndo, data);
       data.forEach(ensureMemberTs);
       lastVersion = nextVersion();
       syncCurrentDayToHistory();
@@ -2384,10 +2386,15 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 
     // Aggregate metrics by member id (unique) — never by name, since two
     // different specialists can share the same display name.
+    // Build the rows from the people actually on the board and in the saved
+    // days. (This used to start from INITIAL_ROSTER, which is empty for GB, so
+    // Weekly, Monthly and Quarterly always added up to zero.)
     const memberMap = {};
-    INITIAL_ROSTER.forEach((m, idx) => {
-      memberMap[idx] = {
-        id: idx,
+    const seedMember = (m) => {
+      const key = String(m.id);
+      if (memberMap[key]) return;
+      memberMap[key] = {
+        id: m.id,
         name: m.name,
         role: m.role,
         checkedIn: false,
@@ -2402,11 +2409,13 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
         step: "-",
         notes: ""
       };
-    });
+    };
+    (data || []).forEach(seedMember);
+    aggregationSets.forEach(set => set.forEach(p => { if (p && p.id != null) seedMember(p); }));
 
     aggregationSets.forEach(set => {
       set.forEach(p => {
-        const entry = memberMap[p.id];
+        const entry = p && memberMap[String(p.id)];
         if (entry) {
           const workedShift = p.checkedIn || (p.demo || 0) > 0 || (p.ac || 0) > 0 || (p.pz || 0) > 0 || (p.upgrade || 0) > 0 || (p.biz || 0) > 0 || (p.acc || 0) > 0;
           if (workedShift) {
@@ -3165,7 +3174,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 
       const rowEl = document.getElementById(`row-${p.id}`);
       if (rowEl) {
-        const hiddenByCollapse = uncheckedMembersCollapsed && (currentTab === 'daily' || currentTab === 'prior') && !p.checkedIn;
+        const hiddenByCollapse = uncheckedMembersCollapsed && (currentTab === 'daily' || currentTab === 'prior') && !p.checkedIn && checkinFilter !== 'OUT' && q === '';
         if (matchName && matchRole && matchCheckin && matchStep && matchSlam && !hiddenByCollapse) {
           rowEl.style.display = "";
           visibleCount++;
@@ -3321,6 +3330,21 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
      This means Prior Day / History survives reloads and is available on every iPad.
      The server-side RPC writes the archive FIRST and resets the live board in the
      same database transaction. */
+  // iPads stay open for days. Reload the saved days when the business day
+  // changes (and every few minutes while a report is open) so Prior Day,
+  // Weekly, Monthly, Quarterly and History include last night's close.
+  let gbHistoryLoadedFor = null, gbHistoryLoadedAt = 0;
+  async function gbRefreshHistoryIfStale() {
+    const today = getTodayString();
+    const reportOpen = currentTab !== 'daily';
+    if (gbHistoryLoadedFor === today && (!reportOpen || Date.now() - gbHistoryLoadedAt < 5 * 60 * 1000)) return;
+    const loaded = await loadGbCloudHistory();
+    if (!loaded) return;
+    gbHistoryLoadedFor = today; gbHistoryLoadedAt = Date.now();
+    if (currentTab === 'history') renderHistoryList();
+    else if (['prior', 'weekly', 'monthly', 'quarterly'].includes(currentTab)) { renderTableStructure(); updateTotals(); }
+  }
+
   async function loadGbCloudHistory() {
     if (!gbSupabase) return false;
     const { data: rows, error } = await gbSupabase
@@ -3525,7 +3549,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
   async function gbRunRolloverCheck() {
     if (gbArchiveRunning) return false;
     gbArchiveRunning = true;
-    try { return await scheduledGbDailyArchive(); }
+    try { const r = await scheduledGbDailyArchive(); try { await gbRefreshHistoryIfStale(); } catch (e) {} return r; }
     catch (e) { syncWarn('GB scheduled rollover check failed; will retry', e); return false; }
     finally { gbArchiveRunning = false; }
   }
@@ -4133,7 +4157,10 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     // row through the RPC and Realtime, so re-rendering it causes the visible
     // row/table to flash on every tap. Ignore our own echo; the optimistic state
     // is already correct and the server remains the source of truth.
-    if (local && row.updated_by === CLIENT_ID) {
+    // Only skip it while this iPad still has saves in flight for this person:
+    // once they are done, the cloud row also carries other iPads' taps made at
+    // the same moment, so it must be adopted or this iPad stays one behind.
+    if (local && row.updated_by === CLIENT_ID && gbWritesInFlight.has(id)) {
       lastVersion = Math.max(Number(lastVersion || 0), Number(incoming.rev || 0));
       return;
     }
@@ -4209,12 +4236,24 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     return result;
   }
 
+  // Saves in flight per person on this iPad.
+  const gbWritesInFlight = new Map();
+  function gbTrackWrite(id, d) {
+    const k = String(id); const n = (gbWritesInFlight.get(k) || 0) + d;
+    if (n <= 0) gbWritesInFlight.delete(k); else gbWritesInFlight.set(k, n);
+    return n;
+  }
+
   function broadcastDelta(payload) {
     // Translate existing tracker delta events into atomic central writes.
     // Supabase is the source of truth. Do not require Realtime to be
     // SUBSCRIBED before accepting a write; a user can tap a metric during the
     // short connection window and that tap must still reach the database.
     if (!gbSupabase || gbHydrating) return;
+    const trackId = payload.id != null ? String(payload.id) : null;
+    let tracked = false;
+    if (trackId) { gbTrackWrite(trackId, 1); tracked = true; }
+    const untrack = () => { if (tracked) { tracked = false; gbTrackWrite(trackId, -1); } };
     (async () => {
       try {
         if (payload.type === 'delta_count') {
@@ -4227,27 +4266,23 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             p_delta: delta,
             p_client_id: CLIENT_ID
           });
+          untrack();
           if (row) await gbApplyRealtimeRow(row);
         } else if (payload.type === 'delta_set_exact') {
           const metric = payload.metric;
           const allowed = ['ac', 'pz', 'upgrade', 'biz', 'acc', 'demo'];
           if (!allowed.includes(metric)) return;
           const val = Math.max(0, Number(payload.val || 0));
-          const patch = {};
-          patch[metric] = val;
-          patch.updated_by = CLIENT_ID;
-          // Use a direct central update for exact-value corrections. The
-          // database remains authoritative and Realtime distributes the
-          // resulting row to every other GB device.
-          await gbCentralPatch(String(payload.id), patch);
-          const refreshed = await gbSupabase
-            .from(GB_SUPABASE_TABLE)
-            .select('*')
-            .eq('id', String(payload.id))
-            .eq('removed', false)
-            .maybeSingle();
-          if (refreshed.error) throw refreshed.error;
-          if (refreshed.data) await gbApplyRealtimeRow(refreshed.data);
+          // The members table is read-only to the tracker (row security), so a
+          // direct update was silently ignored. Save through the server function.
+          const row = await gbCentralRPC('gb_focus_follow_set_exact', {
+            p_id: String(payload.id),
+            p_metric: metric,
+            p_value: val,
+            p_client_id: CLIENT_ID
+          });
+          untrack();
+          if (row) await gbApplyRealtimeRow(row);
         } else if (payload.type === 'delta_checkin') {
           await gbCentralRPC('gb_focus_follow_patch', {
             p_id: String(payload.id),
@@ -4304,8 +4339,25 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
         }
       } catch (e) {
         syncWarn('Central sync operation failed', payload.type, e);
+      } finally {
+        untrack();
       }
     })();
+  }
+
+  // Undo used to change only this iPad. Save the difference to the cloud as
+  // +/- changes (and check-in / step changes) so every iPad sees it.
+  function gbSaveUndoToCloud(beforeList, afterList) {
+    (afterList || []).forEach(after => {
+      const before = (beforeList || []).find(m => String(m.id) === String(after.id));
+      if (!before) return;
+      METRIC_KEYS.forEach(metric => {
+        const d = Number(after[metric] || 0) - Number(before[metric] || 0);
+        if (d) broadcastDelta({ type: 'delta_count', id: after.id, name: after.name, metric: metric, delta: d, ts: Date.now() });
+      });
+      if (!!after.checkedIn !== !!before.checkedIn) broadcastDelta({ type: 'delta_checkin', id: after.id, checkedIn: !!after.checkedIn, ts: Date.now() });
+      if (String(after.step || '') !== String(before.step || '')) broadcastDelta({ type: 'delta_step', id: after.id, step: String(after.step || ''), ts: Date.now() });
+    });
   }
 
   function publishState(reason) {

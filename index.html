@@ -2434,8 +2434,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     if (currentTab !== 'daily' || undoStack.length === 0) return;
     const previousStateJSON = undoStack.pop();
     const previousState = JSON.parse(previousStateJSON);
+    const beforeUndo = data;
     
     data = previousState;
+    pzSaveUndoToCloud(beforeUndo, previousState);
     const undoTs = Date.now();
     data.forEach(d => { d.updatedAt = undoTs; d.rev = nextRev(); d.revBy = CLIENT_ID; });
     lastVersion = undoTs;
@@ -2447,6 +2449,31 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     reorderRows();
     updateUndoButtonState();
     flashAutoSaveBadge("↩️ Undid Last Action");
+  }
+
+  // Undo used to change only this iPad. Save the difference to the cloud
+  // (as +/- changes) so every iPad sees it and it survives a reload.
+  function pzSaveUndoToCloud(beforeList, afterList) {
+    if (typeof pzWrite !== 'function' || !supabaseReady) return;
+    const cols = {demo:'demo', ac:'ac', upgrade:'pz', services:'services', biz:'biz', acc:'acc'};
+    (afterList || []).forEach(function(after) {
+      const before = (beforeList || []).find(function(m){ return String(m.id) === String(after.id); });
+      if (!before) return;
+      const deltas = {}; let any = false;
+      Object.keys(cols).forEach(function(k){ const d = Number(after[k]||0) - Number(before[k]||0); if (d) { deltas[cols[k]] = d; any = true; } });
+      const ci = !!after.checkedIn !== !!before.checkedIn;
+      const st = String(after.step||'') !== String(before.step||'');
+      const nt = String(after.notes||'') !== String(before.notes||'');
+      if (!any && !ci && !st && !nt) return;
+      pzWrite(after, {}, function(row) {
+        const p = {};
+        Object.keys(deltas).forEach(function(c){ p[c] = Math.max(0, Number(row[c]||0) + deltas[c]); });
+        if (ci) p.checked_in = !!after.checkedIn;
+        if (st) p.step = String(after.step||'');
+        if (nt) p.notes = String(after.notes||'');
+        return p;
+      }).catch(function(e){ syncWarn('PZ UNDO SAVE FAILED', e); setSyncBadge('🔴 PZ Cloud Sync Failed'); });
+    });
   }
 
   function updateUndoButtonState() {
@@ -3903,6 +3930,21 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   // rollover, the very next time the app is opened it catches up correctly:
   // saves the stale day to Prior Day / History (which also feeds Weekly,
   // Monthly, Quarterly), then resets the live board for today.
+  // iPads stay open for days. Reload the saved days when the business day
+  // changes (and every few minutes while a report is open) so Prior Day,
+  // Weekly, Monthly, Quarterly and History include last night's close.
+  let pzHistoryLoadedFor=null, pzHistoryLoadedAt=0;
+  async function pzRefreshHistoryIfStale(){
+    const today=getTodayString();
+    const reportOpen=currentTab!=='daily';
+    if(pzHistoryLoadedFor===today && (!reportOpen || Date.now()-pzHistoryLoadedAt<5*60*1000)) return;
+    const loaded=await loadPzCloudHistory();
+    if(!loaded) return;
+    pzHistoryLoadedFor=today; pzHistoryLoadedAt=Date.now();
+    if(currentTab==='history') renderHistoryList();
+    else if(['priorday','weekly','monthly','quarterly'].includes(currentTab)){ renderTableStructure(); updateTotals(); }
+  }
+
   async function loadPzCloudHistory(){
     if(!supabaseReady) return false;
     try{
@@ -4183,6 +4225,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
       archiveRunning=true;
       try{
         await scheduledPzDailyArchive();
+        try{ await pzRefreshHistoryIfStale(); }catch(e){}
       }finally{
         archiveRunning=false;
       }
@@ -5227,9 +5270,12 @@ async function pzHydrate(){
   stateHydrated=true;
   saveLocalState(); renderTableStructure(); updateTotals(); reorderRows();
 }
-function pzApply(row){
+function pzApply(row,force){
   if(!row) return;
   const id=String(row.id);
+  // While this iPad still has saves queued for this person, its own save will
+  // bring back the freshest cloud row; skip echoes so numbers don't flicker.
+  if(!force && pzWritesInFlight.has(id)) return;
   if(row.removed){
     data=data.filter(function(m){ return String(m.id)!==id; });
   }else{
@@ -5244,7 +5290,7 @@ function pzApply(row){
     }
     const i=data.findIndex(function(m){ return String(m.id)===id; });
     if(i<0) data.push(incoming);
-    else if(Number(incoming.rev)>=Number(data[i].rev||0)) data[i]=incoming;
+    else if(force || Number(incoming.rev)>=Number(data[i].rev||0)) data[i]=incoming;
   }
   data=pzUnique(data);
   saveLocalState();
@@ -5254,24 +5300,66 @@ function pzApply(row){
   });
 }
 
-function pzWrite(member,patch){
+// Saves in flight per person on this iPad.
+const pzWritesInFlight=new Map();
+function pzTrackWrite(id,d){
+  const k=String(id); const n=(pzWritesInFlight.get(k)||0)+d;
+  if(n<=0) pzWritesInFlight.delete(k); else pzWritesInFlight.set(k,n);
+  return n;
+}
+// Change one person's cloud row safely when several iPads tap at once:
+// read the current row, apply the change to THOSE numbers, and save only if no
+// other iPad saved in between (revision check). On a collision, re-read and
+// retry, so every tap from every iPad is counted exactly once.
+async function pzCasUpdate(member,change,key){
+  const id=encodeURIComponent(String(member.id));
+  for(let attempt=0;attempt<8;attempt++){
+    const cur=await pzRestRequest(PZ_MEMBERS_TABLE+"?id=eq."+id+"&select=*",{},key);
+    const row=Array.isArray(cur)?cur[0]:cur;
+    if(!row) return null;
+    const patch=change(row)||{};
+    patch.revision=Math.max(Date.now(),Number(row.revision||0)+1);
+    patch.updated_at=new Date().toISOString();
+    patch.updated_by=CLIENT_ID;
+    const out=await pzRestRequest(
+      PZ_MEMBERS_TABLE+"?id=eq."+id+"&revision=eq."+encodeURIComponent(String(row.revision)),
+      {method:"PATCH",body:JSON.stringify(patch)},key);
+    const saved=Array.isArray(out)?out[0]:out;
+    if(saved) return saved;
+    await new Promise(function(r){ setTimeout(r,30+Math.random()*150); });
+  }
+  throw new Error("PZ cloud save kept colliding with other iPads; please try again.");
+}
+function pzWrite(member,patch,change){
   if(!supabaseReady) return Promise.reject(new Error("PZ Cloud Sync is not connected"));
   const payload=pzCloudRow(member,patch);
   const key=window.PZ_WORKING_API_KEY||SUPABASE_PUBLISHABLE_KEY;
+  pzTrackWrite(member.id,1);
+  let tracked=true;
+  const untrack=function(){ if(!tracked) return 0; tracked=false; return pzTrackWrite(member.id,-1); };
 
   // Chain behind the previous write, but start from a SETTLED link. If the
   // queue itself is left rejected, `.then()` skips its callback entirely and
   // this write is dropped without ever reaching the network.
   const attempt=cloudQueue.catch(function(){}).then(async()=>{
-    // REST upsert is the primary persistence path.
-    const rows=await pzRestRequest(
-      PZ_MEMBERS_TABLE+"?on_conflict=id",
-      {method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},
-       body:JSON.stringify(payload)},key);
-    const row=Array.isArray(rows)?rows[0]:rows;
-    if(!row) throw new Error("Supabase did not return the saved PZ member.");
-    pzApply(row);
-    return row;
+    try{
+      let row=null;
+      // Existing person: save only what changed, against the latest cloud row.
+      if(typeof change==="function") row=await pzCasUpdate(member,change,key);
+      if(!row){
+        // New person (or not in the cloud yet): full upsert.
+        const rows=await pzRestRequest(
+          PZ_MEMBERS_TABLE+"?on_conflict=id",
+          {method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},
+           body:JSON.stringify(payload)},key);
+        row=Array.isArray(rows)?rows[0]:rows;
+      }
+      if(!row) throw new Error("Supabase did not return the saved PZ member.");
+      // The cloud row is the truth once this iPad has nothing else queued for this person.
+      const left=untrack();
+      pzApply(row,left===0);
+      return row;
+    }finally{ untrack(); }
   });
   // The shared queue only sequences writes -- it must never stay rejected, or
   // one transient failure silently wedges every later save until a reload.
@@ -5281,11 +5369,15 @@ function pzWrite(member,patch){
 }
 async function supabaseSaveMemberPatch(member,patch){
   try{
+    const only={};
+    if(patch.checkedIn!==undefined) only.checked_in=!!patch.checkedIn;
+    if(patch.step!==undefined) only.step=String(patch.step||"");
+    if(patch.notes!==undefined) only.notes=String(patch.notes||"");
     const row=await pzWrite(member,{
       checked_in:patch.checkedIn===undefined?!!member.checkedIn:!!patch.checkedIn,
       step:patch.step===undefined?String(member.step||""):String(patch.step||""),
       notes:patch.notes===undefined?String(member.notes||""):String(patch.notes||"")
-    });
+    },function(){ return Object.assign({},only); });
     const key=String(member.id);
     const pendingStep=pendingStepByMember.get(key);
     if(row && pendingStep !== undefined && String(row.step||"") === pendingStep){
@@ -5307,7 +5399,14 @@ async function supabaseIncrement(member,metric,delta){
   patch.checked_in=!!member.checkedIn;
   patch.step=String(member.step||"");
   patch.notes=String(member.notes||"");
-  try{return await pzWrite(member,patch);}catch(e){syncWarn("PZ CLOUD METRIC FAILED",e);setSyncBadge("🔴 PZ Cloud Sync Failed");return null;}
+  // Add the tap to the CLOUD number (not this iPad's copy), so taps from
+  // other iPads at the same moment are kept.
+  const change=function(row){
+    const p={}; p[col]=Math.max(0,Number(row[col]||0)+Number(delta||0));
+    if(Number(delta)>0 && member.checkedIn && !row.checked_in) p.checked_in=true;
+    return p;
+  };
+  try{return await pzWrite(member,patch,change);}catch(e){syncWarn("PZ CLOUD METRIC FAILED",e);setSyncBadge("🔴 PZ Cloud Sync Failed");return null;}
 }
 async function supabaseAddMember(member){
   try{
