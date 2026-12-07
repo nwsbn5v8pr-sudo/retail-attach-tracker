@@ -8,7 +8,11 @@
 (function(){try{var s=Math.min(screen.width,screen.height);if(s>=600&&s<=800){var z=0.85;
 document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width, initial-scale='+z+', minimum-scale='+z+', maximum-scale='+z+', user-scalable=no, viewport-fit=cover');}}catch(e){}})();
 </script>
-<title>🛍️PZ Focus & Follow 🆙</title>
+<title>PZ Focus &amp; Flow</title>
+<meta name="apple-mobile-web-app-title" content="Focus &amp; Flow">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <!-- PZ MASTER: WORKING STATIC PASSGATE + KEYPAD + 1-HOUR SESSION + LIGHT/DARK + PRIOR DAY + FLICKER FIXES -->
 <!-- Lightweight MQTT over WebSockets for Instant Serverless Cloud Sync -->
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -1311,7 +1315,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 <!-- Top Action Bar -->
   <div class="top-bar">
     <div class="app-title">
-      <span class="app-mark"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span class="app-name">PZ Focus &amp; Follow</span><nav class="app-switch" aria-label="Choose tracker"><a class="on" aria-current="page">PZ</a><a href="gb/">GB</a></nav>
+      <span class="app-mark"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span><span class="app-name">PZ Focus &amp; Flow</span><nav class="app-switch" aria-label="Choose tracker"><a class="on" aria-current="page">PZ</a><a href="gb/">GB</a></nav>
       <span class="sync-badge" id="syncStatus" data-state="idle">Connecting Cloud Sync…</span>
       <span class="sync-badge" id="autoSaveBadge">Real-Time Sync • Saves Automatically</span>
     </div>
@@ -4488,7 +4492,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   }
 
   function exportCSV() {
-    let csv = `PZ Focus & Follow Export (${currentTab.toUpperCase()})\n`;
+    let csv = `PZ Focus & Flow Export (${currentTab.toUpperCase()})\n`;
     if (currentTab === 'daily' || currentTab === 'priorday') {
       csv += "Checked In,Name,Job Title,Grand Slam Status (🏆),T@A Sign🆙,AppleCare+ (🍎),Upgrades (🆙),Services (🛍️),Business (💼),Accessories (🎧),Apple Steps of Services,Notes\n";
       const list = getDisplayList();
