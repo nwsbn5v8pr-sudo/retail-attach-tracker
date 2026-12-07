@@ -2,7 +2,7 @@
 -- Found in the Dec 7 2026 QA pass: pz_daily_rollover() saved demo to history but
 -- left it on the live board, so Monday's T@A Sign Ups showed again on Tuesday.
 -- Only change from the live function: "demo=0" in the clear step.
--- NOT applied yet; needs Robert's OK.
+-- Applied Dec 7 2026, then replaced the same day by pz_daily_rollover_1159pm.sql.
 create or replace function public.pz_daily_rollover()
  returns jsonb language plpgsql security definer set search_path to 'public'
 as $function$
