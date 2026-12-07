@@ -8,6 +8,19 @@
 (function(){try{var s=Math.min(screen.width,screen.height);if(s>=600&&s<=800){var z=0.85;
 document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width, initial-scale='+z+', minimum-scale='+z+', maximum-scale='+z+', user-scalable=no, viewport-fit=cover');}}catch(e){}})();
 </script>
+<script id="pz-lock">
+/* GB has no passcode of its own: it uses the PZ store passcode (same tab, same
+   1-hour window). Without a valid PZ unlock, go to the PZ passcode screen first;
+   after unlocking there, PZ sends you straight back here. */
+window.gbPzAuthTs=function(){try{
+  if(sessionStorage.getItem('pz_focus_follow_force_lock_v2')==='true') return 0;
+  if(sessionStorage.getItem('pz_focus_follow_authenticated_v5')!=='true') return 0;
+  var t=Number(sessionStorage.getItem('pz_focus_follow_authenticated_at_v2')||0);
+  return (t && Date.now()-t<3600000) ? t : 0;
+}catch(e){return 0;}};
+window.gbGoToPzLock=function(){try{document.documentElement.style.visibility='hidden';}catch(e){} location.replace('../?next=gb');};
+if(!window.gbPzAuthTs()) window.gbGoToPzLock();
+</script>
 <title>🧰GB Focus & Follow 🆙</title>
 <!-- Lightweight MQTT over WebSockets for Instant Serverless Cloud Sync -->
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -4702,9 +4715,9 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     localStorage.setItem(STORAGE_KEY_PIN, newPin);
   }
 
+  // The PZ passcode unlock is the only unlock (see the pz-lock script in <head>).
   function getLastUnlockTime() {
-    const val = localStorage.getItem(STORAGE_KEY_LAST_UNLOCK);
-    return val ? parseInt(val, 10) : 0;
+    return window.gbPzAuthTs ? window.gbPzAuthTs() : 0;
   }
 
   function setLastUnlockTime(ts) {
@@ -4779,6 +4792,13 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
   }
 
   function lockTrackerNow() {
+    // Lock (or the hour running out) locks PZ too and goes to the PZ passcode.
+    try {
+      sessionStorage.setItem('pz_focus_follow_force_lock_v2', 'true');
+      sessionStorage.removeItem('pz_focus_follow_authenticated_v5');
+      sessionStorage.removeItem('pz_focus_follow_authenticated_at_v2');
+    } catch (e) {}
+    if (window.gbGoToPzLock) { window.gbGoToPzLock(); return; }
     isPasscodeLocked = true;
     enteredPin = '';
     updatePasscodeDots();

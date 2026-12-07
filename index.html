@@ -1655,6 +1655,8 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     // One unlock covers the GB page too (its 1-hour unlock clock).
     try { localStorage.setItem("gb_tracker_last_unlock_v10", String(Date.now())); } catch (e) {}
     hide();
+    // Came here from the GB page's lock: go back to GB.
+    try { if (new URLSearchParams(location.search).get("next") === "gb") location.replace("gb/"); } catch (e) {}
   }
 
   function press(key) {
