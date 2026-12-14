@@ -1362,6 +1362,9 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     <div class="daily-focus-status" id="dailyFocusStatus" aria-live="polite">Shows on every iPad</div>
   </section>
 
+  <!-- Product Sales (Mac/iPhone/iPad/Watch vs LY) and Week to Date cards, Daily only. Filled by product-sales-script. -->
+  <div id="psWrap"></div>
+
   <!-- View Navigation -->
   <div class="view-nav" id="viewNav">
     
@@ -2779,9 +2782,25 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   function weeklyFocusRecord(id) { const wk=weeklyFocusKeyForNow(); if(!weeklyFocusData[wk]) weeklyFocusData[wk]={}; return weeklyFocusData[wk][String(id)] || {focus:"",followed_up:false}; }
   let weeklyFocusCloudTimer = null;
   function weeklyFocusWeekEnd(weekStart) { const d=new Date(weekStart+"T12:00:00"); d.setDate(d.getDate()+6); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-  async function syncWeeklyFocusCloud() {
-    const wk=weeklyFocusKeyForNow(); const snapshot=Object.keys(weeklyFocusData[wk]||{}).map(id=>Object.assign({member_id:id},weeklyFocusData[wk][id]));
-    const key=window.PZ_WORKING_API_KEY||SUPABASE_PUBLISHABLE_KEY; const body={week_start:wk,week_end:weeklyFocusWeekEnd(wk),snapshot:snapshot,updated_at:new Date().toISOString()}; await pzRestRequest("pz_focus_follow_weekly_history?on_conflict=week_start",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify(body)},key);
+  // The whole week is one cloud row, and several iPads can save at the same
+  // moment. So: read the row, keep the newer copy of each entry (by its
+  // updated_at), write it back, then check again a moment later and re-save if
+  // another iPad's write landed on top of ours. Nobody's change is lost.
+  function weeklyFocusSnapToBucket(snap){ if(typeof snap==="string"){try{snap=JSON.parse(snap)}catch(_){snap=[]}} const out={}; (Array.isArray(snap)?snap:[]).forEach(item=>{ if(item&&item.member_id!=null) out[String(item.member_id)]=item; }); return out; }
+  async function fetchWeeklyFocusRow(wk,key){ const rows=await pzRestRequest("pz_focus_follow_weekly_history?select=week_start,snapshot,updated_at&week_start=eq."+encodeURIComponent(wk),{},key); return (rows&&rows[0])||null; }
+  function weeklyFocusLocalNewer(wk,cloudBucket){ const mine=weeklyFocusData[wk]||{}; return Object.keys(mine).some(id=>{ const c=cloudBucket[id]; return !c || String(mine[id].updated_at||"")>String(c.updated_at||""); }); }
+  async function syncWeeklyFocusCloud(attempt) {
+    attempt=attempt||0;
+    const wk=weeklyFocusKeyForNow(); const key=window.PZ_WORKING_API_KEY||SUPABASE_PUBLISHABLE_KEY;
+    let cloudRow=null; try{ cloudRow=await fetchWeeklyFocusRow(wk,key); }catch(e){ cloudRow=null; }
+    const cloudBucket=cloudRow?weeklyFocusSnapToBucket(cloudRow.snapshot):{};
+    const mine=weeklyFocusData[wk]||{}; const merged={};
+    Object.keys(cloudBucket).forEach(id=>{ const c=cloudBucket[id]; merged[id]={focus:String(c.focus||""),followed_up:!!c.followed_up,updated_at:c.updated_at||""}; });
+    Object.keys(mine).forEach(id=>{ const m=mine[id], c=merged[id]; if(!c || String(m.updated_at||"")>=String(c.updated_at||"")) merged[id]=m; });
+    weeklyFocusData[wk]=merged; try{localStorage.setItem(WEEKLY_FOCUS_KEY,JSON.stringify(weeklyFocusData));}catch(e){}
+    const snapshot=Object.keys(merged).map(id=>Object.assign({member_id:id},merged[id]));
+    const body={week_start:wk,week_end:weeklyFocusWeekEnd(wk),snapshot:snapshot,updated_at:new Date().toISOString()}; await pzRestRequest("pz_focus_follow_weekly_history?on_conflict=week_start",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify(body)},key);
+    if(attempt<4) setTimeout(async()=>{ try{ const row=await fetchWeeklyFocusRow(wk,key); if(!row || weeklyFocusLocalNewer(wk,weeklyFocusSnapToBucket(row.snapshot))) await syncWeeklyFocusCloud(attempt+1); else applyWeeklyFocusCloudRow(row); }catch(e){} }, 900+Math.floor(Math.random()*900));
     return true;
   }
   function queueWeeklyFocusCloudSync() { if(weeklyFocusCloudTimer) clearTimeout(weeklyFocusCloudTimer); weeklyFocusCloudTimer=setTimeout(()=>syncWeeklyFocusCloud().catch(e=>console.warn("Weekly focus cloud sync failed",e)),500); }
@@ -2789,7 +2808,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     if(!row || !row.week_start) return;
     let snap=row.snapshot; if(typeof snap==="string"){try{snap=JSON.parse(snap)}catch(_){snap=[]}}
     const bucket={}; (Array.isArray(snap)?snap:[]).forEach(item=>{if(item&&item.member_id!=null) bucket[String(item.member_id)]={focus:String(item.focus||""),followed_up:!!item.followed_up,updated_at:item.updated_at||row.updated_at||""};});
-    weeklyFocusData[String(row.week_start)]=Object.assign({},weeklyFocusData[String(row.week_start)]||{},bucket);
+    // Keep a local entry that is newer than the cloud's (a save still on its way).
+    const local=weeklyFocusData[String(row.week_start)]||{};
+    Object.keys(bucket).forEach(id=>{ if(local[id] && String(local[id].updated_at||"")>String(bucket[id].updated_at||"")) delete bucket[id]; });
+    weeklyFocusData[String(row.week_start)]=Object.assign({},local,bucket);
     try{localStorage.setItem(WEEKLY_FOCUS_KEY,JSON.stringify(weeklyFocusData));}catch(e){}
     if(typeof pzRenderDailyFocus==="function") pzRenderDailyFocus();
     const active=document.activeElement;
@@ -5931,5 +5953,155 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
   // load once the cloud connects, and refresh every 30s as a backup to realtime
   let tries=0; const boot=setInterval(()=>{ if(typeof supabaseReady!=='undefined'&&supabaseReady){ clearInterval(boot); loadCloud(); } else if(++tries>60) clearInterval(boot); },1000);
   setInterval(()=>{ if(open&&!unlocked()&&!isTyping()&&!form){ hide(); switchTab('history'); showGate(); return; } if(open&&!isTyping()&&!form&&cloudOk!==false) loadCloud(); },30000);
+})();
+</script>
+<style id="product-sales-style">
+/* Product Sales + Week to Date cards (Daily view, under Today's Focus) */
+#psWrap{display:block}
+.ps-card{background:var(--bg-card);border-radius:18px;box-shadow:var(--shadow-card,0 1px 3px rgba(0,0,0,.06));padding:9px 12px;margin:0 0 12px}
+.ps-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+.ps-title{font-weight:600;font-size:14px;color:var(--text-primary);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ps-sub{font-size:12px;font-weight:500;color:var(--text-secondary)}
+.ps-tools{display:flex;gap:8px;align-items:center}
+.ps-seg{display:inline-flex;background:var(--border);border-radius:9px;padding:2px}
+.ps-seg button{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:7px;border:0;background:transparent;color:var(--text-secondary);cursor:pointer}
+.ps-seg button.on{background:var(--bg-card);color:var(--text-primary);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ps-seg button.todo{opacity:.55}
+.ps-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ps-tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ps-tile{background:var(--bg-primary);border-radius:10px;padding:6px 8px;display:flex;align-items:center;gap:6px;min-width:0}
+.ps-tile .n{font-size:12px;font-weight:600;color:var(--text-secondary);display:flex;gap:5px;align-items:center;white-space:nowrap}
+.ps-tile b{font-size:19px;color:var(--text-primary)}
+.ps-tile .ly{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.ps-tile .end{margin-left:auto;white-space:nowrap}
+.ps-pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ps-up{background:#e3f6e8;color:#1b7a36}.ps-dn{background:#fdecea;color:#c4271b}
+.ps-btn{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:999px;font-weight:600;font-size:13px;padding:5px 12px;cursor:pointer}
+.ps-btn.ghost{background:var(--border);color:var(--text-primary)}
+.ps-ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ps-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+.ps-sheet{background:var(--bg-card);border-radius:22px;width:min(480px,100%);padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.ps-sheet h3{margin:0 0 4px;font-size:18px;color:var(--text-primary)}
+.ps-grid{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px 10px;align-items:center;margin-top:12px}
+.ps-grid.one{grid-template-columns:1fr 120px}
+.ps-grid .h{font-size:12px;color:var(--text-secondary);font-weight:600;text-align:center}
+.ps-grid label{font-weight:600;color:var(--text-primary);font-size:15px}
+.ps-grid input{font:inherit;font-size:17px;padding:9px 10px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field,#fafafa);color:var(--text-primary);width:100%;box-sizing:border-box;text-align:center}
+.ps-sheet .ps-seg{margin-top:12px}
+.ps-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.ps-actions .ps-btn{font-size:15px;padding:9px 18px}
+@media (prefers-color-scheme: dark){.ps-up{background:#0f3a1d;color:#4cd964}.ps-dn{background:#4a1512;color:#ff6b60}}
+html[data-theme="dark"] .ps-up{background:#0f3a1d;color:#4cd964}
+html[data-theme="dark"] .ps-dn{background:#4a1512;color:#ff6b60}
+</style>
+<script id="product-sales-script">
+/* ===== Product Sales + Week to Date (Daily view) =====
+   Store-wide numbers, no new table. Stored as two extra entries in the Weekly
+   Focus cloud row (pz_focus_follow_weekly_history), the same way Today's Focus
+   is, so they sync to every iPad over the same realtime channel:
+     "__product_sales__"  LY full-day total per product and this year's numbers
+                          at 1, 3 and 6 PM.
+     "__wtd__"            Siri / Apple Intelligence and subscription services
+                          week-to-date totals.
+   Nothing is wiped at 11:59 PM or at the week turnover (Robert, Dec 14 2026):
+   the team types new numbers each day. The newest saved copy across all week
+   rows wins, and it is carried into the current week's row so the server's
+   Sunday-night weekly archive (which rewrites last week's row) can't drop it. */
+(function(){
+  const PRODUCTS=[['mac','Mac','<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+    ['iphone','iPhone','<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/>'],
+    ['ipad','iPad','<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M11 18h2"/>'],
+    ['watch','Watch','<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"/>']];
+  const WTD_ITEMS=[['siri','Siri / Apple Intelligence','<path d="M12 3a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4zM5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+    ['subs','Subscription services offered','<path d="M4 7h16v12H4zM8 7V5h8v2"/>']];
+  const CHECKS=['1','3','6'];
+  const ic=p=>'<svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+  const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let picked=null, sheet=null;
+
+  const SALES_ID='__product_sales__', WTD_ID='__wtd__';
+  function dayId(){ return SALES_ID; }
+  function bestRec(id){
+    let best=null, bestWk=null; const all=(typeof weeklyFocusData==='object'&&weeklyFocusData)||{};
+    Object.keys(all).forEach(wk=>{ const r=all[wk]&&all[wk][id]; if(r&&(!best||String(r.updated_at||'')>String(best.updated_at||''))){ best=r; bestWk=wk; } });
+    return {best,bestWk};
+  }
+  function readEntry(id){
+    const {best}=bestRec(id);
+    if(!best||!best.focus) return {};
+    try{ const o=JSON.parse(best.focus); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; }
+  }
+  function readWtd(){ return readEntry(WTD_ID); }
+  // Copy the newest entry into this week's row once the cloud has loaded.
+  let cloudSeenAt=0;
+  function carryForward(){
+    if(typeof supabaseReady==='undefined'||!supabaseReady){ cloudSeenAt=0; return; }
+    if(!cloudSeenAt){ cloudSeenAt=Date.now(); return; }
+    if(Date.now()-cloudSeenAt<15000) return;
+    const wk=weeklyFocusKeyForNow();
+    [SALES_ID,WTD_ID].forEach(id=>{ const {best,bestWk}=bestRec(id); if(best&&best.focus&&bestWk!==wk) saveWeeklyFocus(id,'focus',best.focus); });
+  }
+  const num=v=>(v===''||v==null||isNaN(Number(v)))?null:Number(v);
+  function latestCheck(d){ let k=null; CHECKS.forEach(c=>{ const t=d.ty&&d.ty[c]; if(t&&PRODUCTS.some(p=>num(t[p[0]])!=null)) k=c; }); return k; }
+  function suggestedCheck(){ const h=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hour12:false,timeZone:'America/Los_Angeles'}).format(new Date()))%24; return h<14?'1':(h<17?'3':'6'); }
+  function timeLabel(iso){ try{ const d=new Date(iso), f=o=>new Intl.DateTimeFormat('en-US',Object.assign({timeZone:'America/Los_Angeles'},o)).format(d); const t=f({hour:'numeric',minute:'2-digit'}); return f({year:'numeric',month:'2-digit',day:'2-digit'})===new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())?t:(f({weekday:'short'})+' '+t); }catch(e){ return ''; } }
+  function pill(t,l){ if(t==null||l==null||l===0) return ''; const v=Math.round((t-l)/l*100); return '<span class="ps-pill '+(v>=0?'ps-up':'ps-dn')+'">'+(v>=0?'+':'')+v+'%</span>'; }
+
+  function render(){
+    const wrap=document.getElementById('psWrap'); if(!wrap) return;
+    if(sheet&&wrap.contains(document.activeElement)) return;
+    const d=readEntry(dayId()); const ly=d.ly||{}; const latest=latestCheck(d);
+    if(latest!==lastLatest){ lastLatest=latest; picked=null; } // a newer check-in was saved: show it
+    const show=(picked&&CHECKS.includes(picked))?picked:(latest||suggestedCheck());
+    const ty=(d.ty&&d.ty[show])||{};
+    const at=d.at&&d.at[show];
+    const sub=at?(show+' PM · saved '+timeLabel(at)):(PRODUCTS.some(p=>num(ly[p[0]])!=null)?show+' PM · not entered yet':'Tap Update to enter numbers');
+    const seg=CHECKS.map(c=>{ const has=d.ty&&d.ty[c]&&PRODUCTS.some(p=>num(d.ty[c][p[0]])!=null); return '<button type="button" class="'+(c===show?'on ':'')+(has?'':'todo')+'" onclick="pzProductSales.pick(\''+c+'\')">'+c+' PM</button>'; }).join('');
+    const tiles=PRODUCTS.map(([k,n,p])=>{ const t=num(ty[k]), l=num(ly[k]); return '<div class="ps-tile"><span class="n">'+ic(p)+n+'</span><b>'+(t==null?'—':t)+'</b><span class="ly">LY '+(l==null?'—':l)+'</span><span class="end">'+pill(t,l)+'</span></div>'; }).join('');
+    const w=readWtd(); const wb=bestRec(WTD_ID).best; const wtdSub=(wb&&wb.focus)?'saved '+esc(timeLabel(wb.updated_at)):'Tap Update to enter';
+    const wt=WTD_ITEMS.map(([k,n,p])=>{ const v=num(w[k]); return '<div class="ps-tile"><span class="n">'+ic(p)+n+'</span><span class="end"><b>'+(v==null?'—':v)+'</b> <span class="ly">WTD</span></span></div>'; }).join('');
+    wrap.innerHTML=
+      '<section class="ps-card" id="psCard" aria-label="Product Sales"><div class="ps-head"><span class="ps-title">'+ic('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')+'Product Sales <span class="ps-sub">vs LY · '+esc(sub)+'</span></span><span class="ps-tools"><span class="ps-seg" role="tablist" aria-label="Check-in">'+seg+'</span><button type="button" class="ps-btn" onclick="pzProductSales.openSales()">Update</button></span></div><div class="ps-tiles">'+tiles+'</div></section>'+
+      '<section class="ps-card" id="wtdCard" aria-label="Week to Date"><div class="ps-head"><span class="ps-title">'+ic('<path d="M8 3v4M16 3v4M4 9h16M4 5h16v15H4z"/>')+'Week to Date <span class="ps-sub">'+wtdSub+'</span></span><span class="ps-tools"><button type="button" class="ps-btn" onclick="pzProductSales.openWtd()">Update</button></span></div><div class="ps-tiles two">'+wt+'</div></section>';
+  }
+  function pick(c){ picked=c; render(); }
+  let lastLatest=null;
+
+  function closeSheet(){ if(sheet){ sheet.remove(); sheet=null; } render(); }
+  function openSheet(html){ closeSheet(); sheet=document.createElement('div'); sheet.className='ps-sheet-bg'; sheet.innerHTML='<div class="ps-sheet" role="dialog" aria-modal="true">'+html+'</div>'; sheet.addEventListener('click',e=>{ if(e.target===sheet) closeSheet(); }); document.body.appendChild(sheet); }
+  const field=(id,v,label)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" step="1" value="'+(v==null?'':esc(v))+'" aria-label="'+esc(label)+'">';
+  let sheetCheck='1';
+  function openSales(c){
+    const d=readEntry(dayId()); sheetCheck=c||((picked&&CHECKS.includes(picked))?picked:suggestedCheck());
+    const ty=(d.ty&&d.ty[sheetCheck])||{}, ly=d.ly||{};
+    const seg=CHECKS.map(x=>'<button type="button" class="'+(x===sheetCheck?'on':'')+'" onclick="pzProductSales.openSales(\''+x+'\')">'+x+' PM</button>').join('');
+    const rows=PRODUCTS.map(([k,n])=>'<label for="ps-ty-'+k+'">'+n+'</label>'+field('ps-ly-'+k,num(ly[k]),n+' last year')+field('ps-ty-'+k,num(ty[k]),n+' this year')).join('');
+    openSheet('<h3>Product Sales</h3><div class="ps-sub">Last year’s full-day total stays until you change it. Update this year at 1, 3 and 6 PM.</div><span class="ps-seg">'+seg+'</span><div class="ps-grid"><span></span><span class="h">Last year (full day)</span><span class="h">This year at '+sheetCheck+' PM</span>'+rows+'</div><div class="ps-actions"><button type="button" class="ps-btn ghost" onclick="pzProductSales.close()">Cancel</button><button type="button" class="ps-btn" onclick="pzProductSales.saveSales()">Save '+sheetCheck+' PM</button></div>');
+    const first=document.getElementById('ps-ty-mac'); if(first) setTimeout(()=>{ if(sheet&&!sheet.contains(document.activeElement)) first.focus(); },50);
+  }
+  function val(id){ const e=document.getElementById(id); if(!e) return null; const v=String(e.value).trim(); if(v==='') return null; const n=Math.max(0,Math.round(Number(v))); return isNaN(n)?null:n; }
+  function saveSales(){
+    const d=readEntry(dayId()); d.ly=d.ly||{}; d.ty=d.ty||{}; d.at=d.at||{};
+    const t={}; PRODUCTS.forEach(([k])=>{ d.ly[k]=val('ps-ly-'+k); t[k]=val('ps-ty-'+k); });
+    d.ty[sheetCheck]=t; d.at[sheetCheck]=new Date().toISOString();
+    saveWeeklyFocus(dayId(),'focus',JSON.stringify(d));
+    picked=null; closeSheet();
+  }
+  function openWtd(){
+    const w=readWtd();
+    const rows=WTD_ITEMS.map(([k,n])=>'<label for="ps-wtd-'+k+'">'+n+'</label>'+field('ps-wtd-'+k,num(w[k]),n+' week to date')).join('');
+    openSheet('<h3>Week to Date</h3><div class="ps-sub">Enter the store’s week-to-date totals. They stay until you change them.</div><div class="ps-grid one">'+rows+'</div><div class="ps-actions"><button type="button" class="ps-btn ghost" onclick="pzProductSales.close()">Cancel</button><button type="button" class="ps-btn" onclick="pzProductSales.saveWtd()">Save</button></div>');
+  }
+  function saveWtd(){ const w=readWtd(); WTD_ITEMS.forEach(([k])=>{ w[k]=val('ps-wtd-'+k); }); saveWeeklyFocus(WTD_ID,'focus',JSON.stringify(w)); closeSheet(); }
+
+  // Daily view only.
+  function setVisible(tab){ const wrap=document.getElementById('psWrap'); if(wrap) wrap.style.display=(tab==='daily')?'':'none'; }
+  if(typeof switchTab==='function'){ const orig=switchTab; switchTab=function(tab){ setVisible(tab); if(tab!=='daily'&&sheet) closeSheet(); return orig.apply(this,arguments); }; }
+  // Re-draw whenever the Weekly Focus row changes (realtime or reload).
+  if(typeof pzRenderDailyFocus==='function'){ const origF=pzRenderDailyFocus; pzRenderDailyFocus=function(){ const r=origF.apply(this,arguments); if(!sheet) render(); return r; }; }
+  document.addEventListener('keydown',e=>{ if(!sheet) return; if(e.key==='Escape') closeSheet(); });
+  setInterval(()=>{ carryForward(); if(!sheet) render(); },20000);
+  window.pzProductSales={pick,openSales,saveSales,openWtd,saveWtd,close:closeSheet,render,_day:()=>readEntry(dayId()),_wtd:readWtd};
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ setVisible(typeof currentTab!=='undefined'?currentTab:'daily'); render(); }); else { setVisible(typeof currentTab!=='undefined'?currentTab:'daily'); render(); }
 })();
 </script>
