@@ -6057,11 +6057,12 @@ html[data-theme="dark"] .ps-dn{background:#4a1512;color:#ff6b60}
     const at=d.at&&d.at[show];
     const sub=at?(show+' PM · saved '+timeLabel(at)):(PRODUCTS.some(p=>num(ly[p[0]])!=null)?show+' PM · not entered yet':'Tap Update to enter numbers');
     const seg=CHECKS.map(c=>{ const has=d.ty&&d.ty[c]&&PRODUCTS.some(p=>num(d.ty[c][p[0]])!=null); return '<button type="button" class="'+(c===show?'on ':'')+(has?'':'todo')+'" onclick="pzProductSales.pick(\''+c+'\')">'+c+' PM</button>'; }).join('');
+    const anyTy=CHECKS.some(c=>d.ty&&d.ty[c]&&PRODUCTS.some(p=>num(d.ty[c][p[0]])!=null));
     const tiles=PRODUCTS.map(([k,n,p])=>{ const t=num(ty[k]), l=num(ly[k]); return '<div class="ps-tile"><span class="n">'+ic(p)+n+'</span><b>'+(t==null?'—':t)+'</b><span class="ly">LY '+(l==null?'—':l)+'</span><span class="end">'+pill(t,l)+'</span></div>'; }).join('');
     const w=readWtd(); const wb=bestRec(WTD_ID).best; const wtdSub=(wb&&wb.focus)?'saved '+esc(timeLabel(wb.updated_at)):'Tap Update to enter';
     const wt=WTD_ITEMS.map(([k,n,p])=>{ const v=num(w[k]); return '<div class="ps-tile"><span class="n">'+ic(p)+n+'</span><span class="end"><b>'+(v==null?'—':v)+'</b> <span class="ly">WTD</span></span></div>'; }).join('');
     wrap.innerHTML=
-      '<section class="ps-card" id="psCard" aria-label="Product Sales"><div class="ps-head"><span class="ps-title">'+ic('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')+'Product Sales <span class="ps-sub">vs LY · '+esc(sub)+'</span></span><span class="ps-tools"><span class="ps-seg" role="tablist" aria-label="Check-in">'+seg+'</span><button type="button" class="ps-btn" onclick="pzProductSales.openSales()">Update</button></span></div><div class="ps-tiles">'+tiles+'</div></section>'+
+      '<section class="ps-card" id="psCard" aria-label="Product Sales"><div class="ps-head"><span class="ps-title">'+ic('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')+'Product Sales <span class="ps-sub">vs LY · '+esc(sub)+'</span></span><span class="ps-tools"><span class="ps-seg" role="tablist" aria-label="Check-in">'+seg+'</span>'+(anyTy?'<button type="button" class="ps-btn ghost" onclick="pzProductSales.askReset()">Reset</button>':'')+'<button type="button" class="ps-btn" onclick="pzProductSales.openSales()">Update</button></span></div><div class="ps-tiles">'+tiles+'</div></section>'+
       '<section class="ps-card" id="wtdCard" aria-label="Week to Date"><div class="ps-head"><span class="ps-title">'+ic('<path d="M8 3v4M16 3v4M4 9h16M4 5h16v15H4z"/>')+'Week to Date <span class="ps-sub">'+wtdSub+'</span></span><span class="ps-tools"><button type="button" class="ps-btn" onclick="pzProductSales.openWtd()">Update</button></span></div><div class="ps-tiles two">'+wt+'</div></section>';
   }
   function pick(c){ picked=c; render(); }
@@ -6087,6 +6088,15 @@ html[data-theme="dark"] .ps-dn{background:#4a1512;color:#ff6b60}
     saveWeeklyFocus(dayId(),'focus',JSON.stringify(d));
     picked=null; closeSheet();
   }
+  // Reset: clear this year's 1, 3 and 6 PM numbers (last year's totals stay).
+  function askReset(){
+    openSheet('<h3>Reset Product Sales?</h3><div class="ps-sub">This clears this year’s 1 PM, 3 PM and 6 PM numbers on every iPad so you can start over. Last year’s totals stay.</div><div class="ps-actions"><button type="button" class="ps-btn ghost" onclick="pzProductSales.close()">Cancel</button><button type="button" class="ps-btn" style="background:#d92d20" onclick="pzProductSales.reset()">Reset 1, 3, 6 PM</button></div>');
+  }
+  function reset(){
+    const d=readEntry(dayId()); d.ty={}; d.at={};
+    saveWeeklyFocus(dayId(),'focus',JSON.stringify(d));
+    picked=null; lastLatest=null; closeSheet();
+  }
   function openWtd(){
     const w=readWtd();
     const rows=WTD_ITEMS.map(([k,n])=>'<label for="ps-wtd-'+k+'">'+n+'</label>'+field('ps-wtd-'+k,num(w[k]),n+' week to date')).join('');
@@ -6101,7 +6111,7 @@ html[data-theme="dark"] .ps-dn{background:#4a1512;color:#ff6b60}
   if(typeof pzRenderDailyFocus==='function'){ const origF=pzRenderDailyFocus; pzRenderDailyFocus=function(){ const r=origF.apply(this,arguments); if(!sheet) render(); return r; }; }
   document.addEventListener('keydown',e=>{ if(!sheet) return; if(e.key==='Escape') closeSheet(); });
   setInterval(()=>{ carryForward(); if(!sheet) render(); },20000);
-  window.pzProductSales={pick,openSales,saveSales,openWtd,saveWtd,close:closeSheet,render,_day:()=>readEntry(dayId()),_wtd:readWtd};
+  window.pzProductSales={pick,openSales,saveSales,askReset,reset,openWtd,saveWtd,close:closeSheet,render,_day:()=>readEntry(dayId()),_wtd:readWtd};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ setVisible(typeof currentTab!=='undefined'?currentTab:'daily'); render(); }); else { setVisible(typeof currentTab!=='undefined'?currentTab:'daily'); render(); }
 })();
 </script>
