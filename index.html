@@ -5986,8 +5986,12 @@ textarea.cl-in{resize:none;overflow:hidden;line-height:1.3;display:block}
 .ps-grid.one{grid-template-columns:1fr 120px}
 .ps-grid .h{font-size:12px;color:var(--text-secondary);font-weight:600;text-align:center}
 .ps-grid label{font-weight:600;color:var(--text-primary);font-size:15px}
-.ps-grid input{font:inherit;font-size:17px;padding:9px 10px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field,#fafafa);color:var(--text-primary);width:100%;box-sizing:border-box;text-align:center}
+.ps-grid input,.ps-lyrow input{font:inherit;font-size:17px;padding:9px 10px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field,#fafafa);color:var(--text-primary);width:100%;box-sizing:border-box;text-align:center}
 .ps-sheet .ps-seg{margin-top:12px}
+.ps-sec{font-weight:600;font-size:14px;color:var(--text-primary);margin-top:14px}
+.ps-lyrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.ps-lyf{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--text-secondary)}
+.ps-sheet .ps-grid.one{grid-template-columns:1fr 140px}
 .ps-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .ps-actions .ps-btn{font-size:15px;padding:9px 18px}
 @media (prefers-color-scheme: dark){.ps-up{background:#0f3a1d;color:#4cd964}.ps-dn{background:#4a1512;color:#ff6b60}}
@@ -6067,25 +6071,37 @@ html[data-theme="dark"] .ps-dn{background:#4a1512;color:#ff6b60}
   function pick(c){ picked=c; render(); }
   let lastLatest=null;
 
-  function closeSheet(){ if(sheet){ sheet.remove(); sheet=null; } render(); }
-  function openSheet(html){ closeSheet(); sheet=document.createElement('div'); sheet.className='ps-sheet-bg'; sheet.innerHTML='<div class="ps-sheet" role="dialog" aria-modal="true">'+html+'</div>'; sheet.addEventListener('click',e=>{ if(e.target===sheet) closeSheet(); }); document.body.appendChild(sheet); }
+  function closeSheet(keep){ if(sheet){ sheet.remove(); sheet=null; } if(keep!==true) draft=null; render(); }
+  function openSheet(html,keep){ closeSheet(keep); sheet=document.createElement('div'); sheet.className='ps-sheet-bg'; sheet.innerHTML='<div class="ps-sheet" role="dialog" aria-modal="true">'+html+'</div>'; sheet.addEventListener('click',e=>{ if(e.target===sheet) closeSheet(); }); document.body.appendChild(sheet); }
   const field=(id,v,label)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" step="1" value="'+(v==null?'':esc(v))+'" aria-label="'+esc(label)+'">';
-  let sheetCheck='1';
+  let sheetCheck='1', draft=null;
+  // Remember what's typed so switching 1/3/6 PM in the sheet never loses it.
+  function captureDraft(){
+    if(!draft||!sheet) return;
+    PRODUCTS.forEach(([k])=>{ draft.ly[k]=val('ps-ly-'+k); draft.ty[sheetCheck]=draft.ty[sheetCheck]||{}; draft.ty[sheetCheck][k]=val('ps-ty-'+k); });
+  }
   function openSales(c){
-    const d=readEntry(dayId()); sheetCheck=c||((picked&&CHECKS.includes(picked))?picked:suggestedCheck());
-    const ty=(d.ty&&d.ty[sheetCheck])||{}, ly=d.ly||{};
+    if(c&&draft&&sheet){ captureDraft(); }
+    else { const d=readEntry(dayId()); draft={ly:Object.assign({},d.ly||{}),ty:JSON.parse(JSON.stringify(d.ty||{})),orig:JSON.stringify(d.ty||{})}; }
+    sheetCheck=c||((picked&&CHECKS.includes(picked))?picked:suggestedCheck());
+    const ty=draft.ty[sheetCheck]||{}, ly=draft.ly;
     const seg=CHECKS.map(x=>'<button type="button" class="'+(x===sheetCheck?'on':'')+'" onclick="pzProductSales.openSales(\''+x+'\')">'+x+' PM</button>').join('');
-    const rows=PRODUCTS.map(([k,n])=>'<label for="ps-ty-'+k+'">'+n+'</label>'+field('ps-ly-'+k,num(ly[k]),n+' last year')+field('ps-ty-'+k,num(ty[k]),n+' this year')).join('');
-    openSheet('<h3>Product Sales</h3><div class="ps-sub">Last year’s full-day total stays until you change it. Update this year at 1, 3 and 6 PM.</div><span class="ps-seg">'+seg+'</span><div class="ps-grid"><span></span><span class="h">Last year (full day)</span><span class="h">This year at '+sheetCheck+' PM</span>'+rows+'</div><div class="ps-actions"><button type="button" class="ps-btn ghost" onclick="pzProductSales.close()">Cancel</button><button type="button" class="ps-btn" onclick="pzProductSales.saveSales()">Save '+sheetCheck+' PM</button></div>');
+    const lyRow=PRODUCTS.map(([k,n])=>'<label class="ps-lyf" for="ps-ly-'+k+'"><span>'+n+'</span>'+field('ps-ly-'+k,num(ly[k]),n+' last year')+'</label>').join('');
+    const rows=PRODUCTS.map(([k,n])=>'<label for="ps-ty-'+k+'">'+n+'</label>'+field('ps-ty-'+k,num(ty[k]),n+' this year at '+sheetCheck+' PM')).join('');
+    openSheet('<h3>Product Sales</h3><div class="ps-sec">Last year (full day) <span class="ps-sub">· same for 1, 3 and 6 PM</span></div><div class="ps-lyrow">'+lyRow+'</div><div class="ps-sec" style="margin-top:16px">This year</div><span class="ps-seg">'+seg+'</span><div class="ps-grid one"><span></span><span class="h">At '+sheetCheck+' PM</span>'+rows+'</div><div class="ps-actions"><button type="button" class="ps-btn ghost" onclick="pzProductSales.close()">Cancel</button><button type="button" class="ps-btn" onclick="pzProductSales.saveSales()">Save</button></div>', true);
     const first=document.getElementById('ps-ty-mac'); if(first) setTimeout(()=>{ if(sheet&&!sheet.contains(document.activeElement)) first.focus(); },50);
   }
   function val(id){ const e=document.getElementById(id); if(!e) return null; const v=String(e.value).trim(); if(v==='') return null; const n=Math.max(0,Math.round(Number(v))); return isNaN(n)?null:n; }
   function saveSales(){
-    const d=readEntry(dayId()); d.ly=d.ly||{}; d.ty=d.ty||{}; d.at=d.at||{};
-    const t={}; PRODUCTS.forEach(([k])=>{ d.ly[k]=val('ps-ly-'+k); t[k]=val('ps-ty-'+k); });
-    d.ty[sheetCheck]=t; d.at[sheetCheck]=new Date().toISOString();
+    captureDraft();
+    const d=readEntry(dayId()); d.at=d.at||{}; const oldTy=d.ty||{}; const now=new Date().toISOString();
+    d.ly=draft.ly; d.ty={};
+    CHECKS.forEach(c=>{ const t=draft.ty[c]; if(!t) return; const hasAny=PRODUCTS.some(p=>t[p[0]]!=null);
+      if(!hasAny&&!oldTy[c]) return; d.ty[c]=t;
+      if(JSON.stringify(t)!==JSON.stringify(Object.assign({},...PRODUCTS.map(([k])=>({[k]:(oldTy[c]||{})[k]??null}))))||c===sheetCheck) d.at[c]=now; });
+    CHECKS.forEach(c=>{ if(!d.ty[c]&&oldTy[c]) d.ty[c]=oldTy[c]; });
     saveWeeklyFocus(dayId(),'focus',JSON.stringify(d));
-    picked=null; closeSheet();
+    draft=null; picked=null; closeSheet();
   }
   // Reset: clear this year's 1, 3 and 6 PM numbers (last year's totals stay).
   function askReset(){
