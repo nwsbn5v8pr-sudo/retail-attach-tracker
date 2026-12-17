@@ -3696,7 +3696,16 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   function renderTeamPerformance(){
     const host=document.getElementById('teamCompareGrid');if(!host)return;
 
+    // NPS streaks are typed on any iPad; reload them every minute while
+    // Pro Vs Pro is on screen so every iPad shows the same bonus.
+    if(proVsProNpsLoaded && Date.now()-(window.__pzNpsLoadedAt||0)>60*1000 && !proVsProNpsLoadPromise){
+      window.__pzNpsLoadedAt=Date.now();
+      proVsProNpsLoaded=false;
+      loadProVsProNpsStreaks().then(ok=>{ if(!ok) proVsProNpsLoaded=true; if(currentTab==='teams'){ const a=document.activeElement; if(!(a&&a.dataset&&a.dataset.npsTeam)) renderTeamPerformance(); } });
+      proVsProNpsLoaded=true;
+    }
     if(!proVsProNpsLoaded){
+      window.__pzNpsLoadedAt=Date.now();
       host.innerHTML='<div style="grid-column:1/-1;color:var(--text-secondary);padding:16px;">Loading NPS streaks…</div>';
       loadProVsProNpsStreaks().then(()=>{if(currentTab==='teams')renderTeamPerformance();});
       return;
@@ -3746,9 +3755,10 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         used.add(idx);addMember(idx,member,dayDate);
       });
     };
-    (historyRecords||[]).filter(r=>datesInRange(r.date)).forEach(r=>addSnapshot(r,r.date));
     let liveDate='';
     try{liveDate=localStorage.getItem(STORAGE_KEY_LIVE_DAY)||getTodayString();}catch(e){liveDate=getTodayString();}
+    // The live board is added below, so never also count a saved copy of it.
+    (historyRecords||[]).filter(r=>datesInRange(r.date)&&String(r.date)!==String(liveDate)).forEach(r=>addSnapshot(r,r.date));
     if(datesInRange(liveDate)){
       // Match live rows by employee name, never by array position. The Daily
       // tracker can reorder rows by role/activity, while TEAM_ROSTER is fixed.
@@ -4026,10 +4036,12 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         };
       });
 
-      const byDate=new Map();
-      (historyRecords||[]).forEach(r=>byDate.set(String(r.date),r));
-      cloudRecords.forEach(r=>byDate.set(String(r.date),r));
-      historyRecords=Array.from(byDate.values())
+      // The cloud is the one shared record of archived days. Days that exist
+      // only on this iPad (for example a Sunday whose server close failed,
+      // whose counts were then carried into Monday's cloud row) used to stay
+      // in the list, so some iPads counted them twice in Pro Vs Pro and the
+      // reports. Once the cloud answers, use exactly its days on every iPad.
+      historyRecords=cloudRecords
         .sort((x,y)=>parseDateSafe(y.date)-parseDateSafe(x.date));
       saveLocalState();
       return true;
