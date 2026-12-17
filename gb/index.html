@@ -2200,18 +2200,35 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     historyRecords.sort((a, b) => (b.date > a.date ? 1 : (b.date < a.date ? -1 : 0)));
   }
 
+  // The cloud keeps every archived day. This iPad keeps only the last few
+  // weeks for offline start-up, because PZ and GB share one ~5 MB storage
+  // space in Safari and the full history filled it up.
+  const GB_LOCAL_HISTORY_DAYS = 21;
   function saveLocalState() {
+    const liveJson = JSON.stringify({
+      date: activeShiftDate || getTodayString(),
+      data: data,
+      version: lastVersion
+    });
     try {
-      localStorage.setItem(STORAGE_KEY_LIVE, JSON.stringify({ 
-        date: activeShiftDate || getTodayString(), 
-        data: data, 
-        version: lastVersion 
-      }));
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyRecords));
+      localStorage.setItem(STORAGE_KEY_LIVE, liveJson);
     } catch(e) {
-      syncWarn('saveLocalState failed', e);
+      // No room: give up the history cache (the cloud has it) and try again.
+      try { localStorage.removeItem(STORAGE_KEY_HISTORY); localStorage.setItem(STORAGE_KEY_LIVE, liveJson); }
+      catch(e2) { syncWarn('saveLocalState failed', e2); return; }
+    }
+    try {
+      const recent = historyRecords.slice()
+        .sort((a, b) => (b.date > a.date ? 1 : (b.date < a.date ? -1 : 0)))
+        .slice(0, GB_LOCAL_HISTORY_DAYS);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(recent));
+    } catch(e) {
+      try { localStorage.removeItem(STORAGE_KEY_HISTORY); } catch(e2) {}
+      syncWarn('history cache not saved (storage full)', e);
     }
   }
+  // Old v13 copies are migrated on start-up and then only take up space.
+  try { localStorage.removeItem(LEGACY_KEY_LIVE); localStorage.removeItem(LEGACY_KEY_HISTORY); } catch(e) {}
 
   /* ============================================================
      14) DAILY ROLLOVER

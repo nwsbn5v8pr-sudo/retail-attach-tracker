@@ -2373,42 +2373,77 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     });
   }
 
+  // The cloud keeps every archived day; this iPad only needs a recent, slim
+  // copy for offline start-up. Saving all 100+ days (twice, with a backup)
+  // filled Safari's ~5 MB per-site storage, which PZ shares with the GB page.
+  const LOCAL_HISTORY_DAYS = 21;
+  const HISTORY_NUM_FIELDS = ["ac","upgrade","services","biz","acc","demo"];
+  function slimHistoryMember(m) {
+    if (!m || typeof m !== "object") return m;
+    const out = { id: m.id, name: m.name };
+    if (m.role && m.role !== "Specialist") out.role = m.role;
+    if (m.checkedIn) out.checkedIn = true;
+    HISTORY_NUM_FIELDS.forEach(function(f) { const v = Number(m[f] || 0); if (v) out[f] = v; });
+    if (m.step) out.step = m.step;
+    if (m.notes) out.notes = m.notes;
+    return out;
+  }
+  function localHistoryJson() {
+    const recent = (historyRecords || [])
+      .slice()
+      .sort(function(a, b) { return parseDateSafe(b.date) - parseDateSafe(a.date); })
+      .slice(0, LOCAL_HISTORY_DAYS)
+      .map(function(r) {
+        return { date: r.date, timestamp: r.timestamp,
+                 data: Array.isArray(r.data) ? r.data.map(slimHistoryMember) : [] };
+      });
+    return JSON.stringify(recent);
+  }
+  function writeKeyPlain(key, serialized) {
+    try {
+      localStorage.setItem(key, serialized);
+      return localStorage.getItem(key) === serialized;
+    } catch (e) { return false; }
+  }
+  // The old full-history backup is no longer used; drop it to free room.
+  try { localStorage.removeItem(STORAGE_KEY_HISTORY_BAK); } catch (e) {}
+
   function saveLocalState() {
     // 1. Serialize everything up front. If this throws, nothing is written.
     let liveJson, histJson;
     try {
       liveJson = JSON.stringify({ data: data, version: lastVersion });
-      histJson = JSON.stringify(historyRecords);
+      histJson = localHistoryJson();
     } catch (e) {
       storageHealthy = false;
       setSyncBadge('⚠️ Could not save locally — do not close this tab');
       return false;
     }
 
-    // 2. Write each key atomically-with-rollback.
-    const okLive = writeKeyWithBackup(STORAGE_KEY_LIVE, STORAGE_KEY_LIVE_BAK, liveJson);
-    const okHist = writeKeyWithBackup(STORAGE_KEY_HISTORY, STORAGE_KEY_HISTORY_BAK, histJson);
+    // 2. Today's live board comes first. If there is no room, give up the
+    //    local history copy (the cloud still has it) and try again.
+    let okLive = writeKeyWithBackup(STORAGE_KEY_LIVE, STORAGE_KEY_LIVE_BAK, liveJson);
+    if (!okLive) {
+      try { localStorage.removeItem(STORAGE_KEY_HISTORY); localStorage.removeItem(STORAGE_KEY_HISTORY_BAK); } catch (e) {}
+      okLive = writeKeyWithBackup(STORAGE_KEY_LIVE, STORAGE_KEY_LIVE_BAK, liveJson);
+    }
+    // 3. History is only a cache: write it without a backup copy.
+    let okHist = okLive && writeKeyPlain(STORAGE_KEY_HISTORY, histJson);
+    if (okLive && !okHist) {
+      try { localStorage.removeItem(STORAGE_KEY_HISTORY); } catch (e) {}
+      okHist = writeKeyPlain(STORAGE_KEY_HISTORY, "[]") || true;
+    }
 
-    if (!okLive || !okHist) {
+    if (!okLive) {
       storageHealthy = false;
-      // Storage is full or blocked. Trim the oldest history to reclaim room —
-      // archived days are the large, least-critical payload. Today's live board
-      // is never sacrificed.
-      if (!okHist && historyRecords.length > 30) {
-        try {
-          historyRecords = historyRecords
-            .slice()
-            .sort(function(a, b) { return parseDateSafe(b.date) - parseDateSafe(a.date); })
-            .slice(0, 30);
-          writeKeyWithBackup(STORAGE_KEY_HISTORY, STORAGE_KEY_HISTORY_BAK, JSON.stringify(historyRecords));
-        } catch (e) {}
-      }
-      setSyncBadge('⚠️ Local save failed (storage full?) — export CSV to be safe');
+      setSyncBadge('⚠️ Local save failed (storage full?) — cloud sync still on');
       return false;
     }
 
     if (!storageHealthy) {
       storageHealthy = true;   // recovered
+      const badge = document.getElementById('syncStatus');
+      if (badge && /storage full/i.test(badge.textContent || '')) setSyncBadge('🟢 PZ Cloud Sync Active');
     }
     return true;
   }
