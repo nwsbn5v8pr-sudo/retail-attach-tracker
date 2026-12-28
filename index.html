@@ -1220,11 +1220,11 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 /* Narrower screens (iPad portrait): keep every label whole */
 .top-performers-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 @media (max-width:1000px){
-  .kpi-grid:has(> :nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi-grid:has(> :nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
   .filter-inputs input,.filter-inputs select{font-size:13px}
   .filter-inputs select{padding-left:9px;padding-right:24px;background-position:right 7px center}
   .filter-panel .team-count-badge{display:none}
-  .kpi-grid:not(:has(> :nth-child(7))) .kpi-label .ic{display:none}
+  .kpi-label .ic{display:none}
 }
 @media (max-width:600px){
   .kpi-grid,.kpi-grid:has(> :nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1394,10 +1394,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
       <span class="kpi-num" id="kpi-grandslam" >0</span>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up</span>
-      <span class="kpi-num" id="kpi-demo">0</span>
-    </div>
-    <div class="kpi-card">
       <span class="kpi-label"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+</span>
       <span class="kpi-num" id="kpi-ac">0</span>
     </div>
@@ -1469,9 +1465,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             <th style="text-align:center;" id="th-slam" onclick="setColumnSort('slam')">
               <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Status <span class="sort-icon" id="sort-icon-slam">↕</span>
             </th>
-            <th style="text-align:center;" id="th-demo" onclick="setColumnSort('demo')">
-              <svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up <span class="sort-icon" id="sort-icon-demo">↕</span>
-            </th>
             <th style="text-align:center;" id="th-ac" onclick="setColumnSort('ac')">
               <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+ <span class="sort-icon" id="sort-icon-ac">↕</span>
             </th>
@@ -1498,7 +1491,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
           <tr>
             <td class="col-sticky" id="tot-name">TOTAL STORE SCORE</td>
             <td style="text-align:center;" id="tot-slam">0 / 81</td>
-            <td style="text-align:center;" id="tot-demo">0</td>
             <td style="text-align:center;" id="tot-ac">0</td>
             <td style="text-align:center;" id="tot-up">0</td>
             <td style="text-align:center;" id="tot-srv">0</td>
@@ -2544,7 +2536,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
   }
 
   function updateSortHeaderIcons() {
-    const cols = ['name', 'slam', 'demo', 'ac', 'upgrade', 'services', 'biz', 'acc', 'step'];
+    const cols = ['name', 'slam', 'ac', 'upgrade', 'services', 'biz', 'acc', 'step'];
     cols.forEach(c => {
       const th = document.getElementById(`th-${c}`);
       const icon = document.getElementById(`sort-icon-${c}`);
@@ -2921,13 +2913,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         <td style="text-align:center;" id="val-slam-${p.id}"></td>
         <td style="text-align:center;">
           <div class="counter-box">
-            <button type="button" class="cnt-btn minus" onclick="event.stopPropagation(); updateCounts('${jsAttr(p.id)}', 'demo', -1)">−</button>
-            <span class="cnt-val" id="val-demo-${p.id}">${p.demo || 0}</span>
-            <button type="button" class="cnt-btn plus" onclick="event.stopPropagation(); updateCounts('${jsAttr(p.id)}', 'demo', 1)">+</button>
-          </div>
-        </td>
-        <td style="text-align:center;">
-          <div class="counter-box">
             <button type="button" class="cnt-btn minus" onclick="event.stopPropagation(); updateCounts('${jsAttr(p.id)}',  'ac', -1)">−</button>
             <span class="cnt-val" id="val-ac-${p.id}">${p.ac}</span>
             <button type="button" class="cnt-btn plus" onclick="event.stopPropagation(); updateCounts('${jsAttr(p.id)}',  'ac', 1)">+</button>
@@ -2991,7 +2976,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
           </div>
         </td>
         <td style="text-align:center;">${slamBadge}</td>
-        <td style="text-align:center;"><span class="aggregate-val">${p.demo || 0}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.ac}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.upgrade}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.services}</span></td>
@@ -3016,7 +3000,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
           </div>
         </td>
         <td style="text-align:center;">${slamBadge}</td>
-        <td style="text-align:center;"><span class="aggregate-val">${p.demo || 0}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.ac}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.upgrade}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.services}</span></td>
@@ -3308,8 +3291,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     const member = data.find(d => d.id === i);
     if (!member) return;
 
-    const elDemo = document.getElementById(`val-demo-${i}`);
-    if (elDemo) elDemo.textContent = member.demo || 0;
     const elAc = document.getElementById(`val-ac-${i}`);
     if (elAc) elAc.textContent = member.ac;
     const elUp = document.getElementById(`val-up-${i}`);
@@ -3371,7 +3352,7 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
 
   function updateTotals() {
     const list = getDisplayList();
-    let totDemo = 0, totAc = 0, totUp = 0, totSrv = 0, totBiz = 0, totAcc = 0, totSlam = 0, totCheckin = 0;
+    let totAc = 0, totUp = 0, totSrv = 0, totBiz = 0, totAcc = 0, totSlam = 0, totCheckin = 0;
 
     list.forEach(d => {
       if (currentTab === 'daily') {
@@ -3386,7 +3367,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
         if (d.shiftsWorked > 0) totCheckin += d.shiftsWorked;
         totSlam += (d.slamsAchieved || 0);
       }
-      totDemo += Number(d.demo || 0);
       totAc += d.ac;
       totUp += d.upgrade;
       totSrv += d.services;
@@ -3399,7 +3379,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
     document.getElementById("lbl-kpi-checkin").innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>' + ((isLive || isPrior) ? "Checked In" : "Total Shifts");
     document.getElementById("kpi-checkin").textContent = (isLive || isPrior) ? `${totCheckin} / ${list.length}` : `${totCheckin} Shifts`;
     document.getElementById("kpi-grandslam").textContent = totSlam;
-    document.getElementById("kpi-demo").textContent = totDemo;
     document.getElementById("kpi-ac").textContent = totAc;
     document.getElementById("kpi-upgrade").textContent = totUp;
     document.getElementById("kpi-services").textContent = totSrv;
@@ -3408,7 +3387,6 @@ const TEAM_ROSTER = [{"name":"Felipe F.","role":"Business Expert","team":"Chris 
 
     document.getElementById("tot-name").textContent = isLive ? "TOTAL STORE SCORE" : `${currentTab.toUpperCase()} TOTAL`;
     document.getElementById("tot-slam").textContent = (isLive || isPrior) ? `${totSlam} / ${list.length}` : `${totSlam} Slams`;
-    document.getElementById("tot-demo").textContent = totDemo;
     document.getElementById("tot-ac").textContent = totAc;
     document.getElementById("tot-up").textContent = totUp;
     document.getElementById("tot-srv").textContent = totSrv;

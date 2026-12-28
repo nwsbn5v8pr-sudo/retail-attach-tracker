@@ -1560,9 +1560,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
             <th style="text-align:center;" id="th-slam" onclick="setColumnSort('slam')">
               <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Status <span class="sort-icon" id="sort-icon-slam">↕</span>
             </th>
-            <th style="text-align:center;" id="th-demo" onclick="setColumnSort('demo')">
-              <svg class="ic" aria-hidden="true"><use href="#i-sign"/></svg>T@A Sign Up <span class="sort-icon" id="sort-icon-demo">↕</span>
-            </th>
             <th style="text-align:center;" id="th-ac" onclick="setColumnSort('ac')">
               <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>AppleCare+ <span class="sort-icon" id="sort-icon-ac">↕</span>
             </th>
@@ -1588,7 +1585,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
           <tr id="tableFooterRow">
             <td class="col-sticky" id="tot-label">TOTAL STORE SCORE</td>
             <td style="text-align:center;" id="tot-slam">0 / 61</td>
-            <td style="text-align:center;" id="tot-demo">0</td>
             <td style="text-align:center;" id="tot-ac">0</td>
             <td style="text-align:center;" id="tot-pz">0</td>
             <td style="text-align:center;" id="tot-biz">0</td>
@@ -2272,7 +2268,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
   }
 
   function updateSortHeaderIcons() {
-    const cols = ['name', 'slam', 'demo', 'ac', 'pz', 'biz', 'acc', 'step'];
+    const cols = ['name', 'slam', 'ac', 'pz', 'biz', 'acc', 'step'];
     cols.forEach(c => {
       const th = document.getElementById(`th-${c}`);
       const icon = document.getElementById(`sort-icon-${c}`);
@@ -2619,7 +2615,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
           </div>
         </td>
         <td style="text-align:center;" id="val-slam-${p.id}"></td>
-        <td style="text-align:center;"><div class="counter-box"><button type="button" class="cnt-btn minus" onclick="event.stopPropagation(); updateCounts(this.closest('tr').id.replace('row-', ''), 'demo', -1)">−</button><span class="cnt-val" id="val-demo-${p.id}" title="Tap to set exact total" onclick="event.stopPropagation(); setExactValue(this.closest('tr').id.replace('row-', ''), 'demo')">${p.demo || 0}</span><button type="button" class="cnt-btn plus" onclick="event.stopPropagation(); updateCounts(this.closest('tr').id.replace('row-', ''), 'demo', 1)">+</button></div></td>
         <td style="text-align:center;">
           <div class="counter-box">
             <button type="button" class="cnt-btn minus" onclick="event.stopPropagation(); updateCounts('${String(p.id).replace(/'/g, "\'")}', 'ac', -1)">−</button>
@@ -2680,7 +2675,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
           </div>
         </td>
         <td style="text-align:center;">${slamBadge}</td>
-        <td style="text-align:center;"><span class="aggregate-val">${p.demo || 0}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.ac || 0}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.pz || 0}</span></td>
         
@@ -2706,7 +2700,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
           </div>
         </td>
         <td style="text-align:center;">${slamBadge}</td>
-        <td style="text-align:center;"><span class="aggregate-val">${p.demo || 0}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.ac}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.pz}</span></td>
         <td style="text-align:center;"><span class="aggregate-val">${p.biz}</span></td>
@@ -3091,8 +3084,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     if (elBiz) elBiz.textContent = member.biz;
     const elAcc = document.getElementById(`val-acc-${i}`);
     if (elAcc) elAcc.textContent = member.acc;
-    const elDemo = document.getElementById(`val-demo-${i}`);
-    if (elDemo) elDemo.textContent = member.demo || 0;
 
     const stepSelect = document.getElementById(`step-${i}`);
     if (stepSelect && document.activeElement !== stepSelect && stepSelect.value !== (member.step || '')) {
@@ -3126,7 +3117,7 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
 
   function updateTotals() {
     const list = getDisplayList();
-    let totDemo = 0, totAc = 0, totPz = 0, totUpgrade = 0, totBiz = 0, totAcc = 0, totSlam = 0, totCheckin = 0;
+    let totAc = 0, totPz = 0, totUpgrade = 0, totBiz = 0, totAcc = 0, totSlam = 0, totCheckin = 0;
 
     list.forEach(d => {
       if (currentTab === 'daily') {
@@ -3145,7 +3136,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
       totPz += (d.pz || 0);
       totBiz += (d.biz || 0);
       totAcc += (d.acc || 0);
-      totDemo += (d.demo || 0);
     });
 
     const isLive = (currentTab === 'daily');
@@ -3175,7 +3165,6 @@ tbody tr.checked-in-row .notes-input,tbody tr.checked-in-row .weekly-focus-input
     document.getElementById("tot-pz").textContent = totPz;
     document.getElementById("tot-biz").textContent = totBiz;
     document.getElementById("tot-acc").textContent = totAcc;
-    document.getElementById("tot-demo").textContent = totDemo;
 
     updateTopPerformers();
   }
